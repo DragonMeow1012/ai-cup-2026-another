@@ -87,6 +87,9 @@ class StrokeTransformer(nn.Module):
         use_causal: bool = True,
         rally_pool: str = "mean",  # "mean" or "last"
         token_head_hidden: int = 0,
+        unused_action_idx: Optional[List[int]] = None,  # EDA-2: mask classes that
+                                                        # never appear as next-stroke
+                                                        # targets (e.g. serve actions).
     ):
         super().__init__()
         self.use_causal = use_causal
@@ -117,6 +120,18 @@ class StrokeTransformer(nn.Module):
             nn.Linear(d_model, d_model), nn.GELU(), nn.Dropout(dropout),
             nn.Linear(d_model, 1),
         )
+        # Register an action-class mask buffer. -inf at indices that should be impossible
+        # (e.g. serve types in next-stroke prediction).
+        amask = torch.zeros(n_action)
+        if unused_action_idx:
+            for k in unused_action_idx:
+                if 0 <= k < n_action:
+                    # -30 makes softmax probability ~1e-13 (effectively zero) without
+                    # exploding label-smoothed CE: PyTorch's label_smoothing adds an
+                    # unweighted -mean(log_softmax) term, which scales linearly with the
+                    # most-negative logit if -1e4 is used.
+                    amask[k] = -30.0
+        self.register_buffer("action_mask", amask)
 
     def encode(self, feat, player, L):
         B, T, _ = feat.shape
@@ -132,7 +147,7 @@ class StrokeTransformer(nn.Module):
 
     def forward(self, feat, player, L):
         h, kp_mask = self.encode(feat, player, L)
-        la = self.action_head(h)  # (B, T, Ca)
+        la = self.action_head(h) + self.action_mask  # (B, T, Ca); -inf masks unused classes
         lp = self.point_head(h)   # (B, T, Cp)
         valid = (~kp_mask).float().unsqueeze(-1)  # (B, T, 1)
         if self.rally_pool == "last":

@@ -162,7 +162,10 @@ def run_epoch(model, loader, opt, sched, losses, mtl, weights, device, train: bo
 
 
 def make_loaders(cfg, train_df, spec, seed):
-    rallies, yR, L = build_training_pairs(train_df, spec)
+    rallies, yR, L = build_training_pairs(
+        train_df, spec,
+        drop_end_marker=cfg["data"].get("drop_end_marker", True),
+    )
     if cfg["data"].get("maxlen", "auto") == "auto":
         maxlen = int(max(8, np.percentile(L, 99)))
     else:
@@ -208,9 +211,13 @@ def main():
     if args.smoke:
         cfg.setdefault("data", {})["subsample"] = 0.01
         cfg.setdefault("optim", {})["epochs"] = 2
-        cfg["model"]["num_layers"] = min(cfg["model"].get("num_layers", 4), 2)
-        cfg["model"]["d_model"] = min(cfg["model"].get("d_model", 192), 96)
-        cfg["model"]["dim_ff"] = min(cfg["model"].get("dim_ff", 512), 256)
+        if cfg["model"].get("arch") == "stroke_transformer":
+            cfg["model"]["num_layers"] = min(cfg["model"].get("num_layers", 4), 2)
+            cfg["model"]["d_model"] = min(cfg["model"].get("d_model", 192), 96)
+            cfg["model"]["dim_ff"] = min(cfg["model"].get("dim_ff", 512), 256)
+        elif cfg["model"].get("arch") == "stroke_bilstm":
+            cfg["model"]["num_layers"] = min(cfg["model"].get("num_layers", 2), 1)
+            cfg["model"]["hidden"] = min(cfg["model"].get("hidden", 192), 64)
     if args.subsample is not None:
         cfg["data"]["subsample"] = args.subsample
     if args.epochs is not None:

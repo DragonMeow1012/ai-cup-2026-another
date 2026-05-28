@@ -116,24 +116,33 @@ def build_training_pairs(
     train_df: pd.DataFrame,
     spec: FeatureSpec,
     min_len: int = 2,
+    drop_end_marker: bool = True,
 ) -> Tuple[List[Dict[str, np.ndarray]], np.ndarray, np.ndarray]:
     """Yield per-rally (X, yA, yP, yR, L) lists.
     X[t] = stroke t features; yA[t]/yP[t] = action/point of stroke t+1.
+
+    `drop_end_marker=True` (EDA-1 fix): train CSV contains an artificial "rally end"
+    sentinel row at the bottom of each rally (pointId=0 99.99%, actionId=0 13.6%).
+    The official baseline and our exp01 fed it as a next-stroke label, polluting ~18%
+    of training labels. Setting this flag drops that row before building pairs.
     """
     rallies: List[Dict[str, np.ndarray]] = []
     yR_list: List[int] = []
     L_list: List[int] = []
     for _, g in train_df.groupby("rally_uid", sort=False):
+        g = g.sort_values("strikeNumber")
+        srv = int(g["serverGetPoint"].iloc[0])
+        if drop_end_marker:
+            g = g.iloc[:-1]
         if len(g) < min_len:
             continue
-        g = g.sort_values("strikeNumber")
         enc = encode_rally(g, spec)
-        feat = enc["feat"][:-1]  # (T-1, F)
+        feat = enc["feat"][:-1]
         player = enc["player"][:-1]
         yA = spec.map_action(g["actionId"].values[1:].astype(np.int64))
         yP = spec.map_point(g["pointId"].values[1:].astype(np.int64))
         rallies.append({"feat": feat, "player": player, "yA": yA, "yP": yP})
-        yR_list.append(int(g["serverGetPoint"].iloc[0]))
+        yR_list.append(srv)
         L_list.append(int(len(feat)))
     return rallies, np.array(yR_list, dtype=np.float32), np.array(L_list, dtype=np.int64)
 
