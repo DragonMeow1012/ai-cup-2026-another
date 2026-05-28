@@ -11,7 +11,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from .data import FeatureSpec, RallyDataset, build_test_rallies, load_csvs
-from .models import StrokeTransformer
+from .models import StrokeBiLSTM, StrokeTransformer
 from .utils import pick_gpu
 
 
@@ -28,14 +28,15 @@ def reload_spec(ckpt) -> FeatureSpec:
 def build_arch(cfg, spec):
     vocab_sizes = [spec.vocab_size(c) for c in spec.cat_features]
     player_vocab_sizes = [spec.vocab_size(c) for c in spec.player_features]
-    if cfg["model"]["arch"] == "stroke_transformer":
-        return StrokeTransformer(
-            vocab_sizes=vocab_sizes,
-            player_vocab_sizes=player_vocab_sizes,
-            n_action=spec.n_action, n_point=spec.n_point,
-            **{k: v for k, v in cfg["model"].items() if k != "arch"},
-        )
-    raise ValueError(cfg["model"]["arch"])
+    arch = cfg["model"]["arch"]
+    common = dict(vocab_sizes=vocab_sizes, player_vocab_sizes=player_vocab_sizes,
+                  n_action=spec.n_action, n_point=spec.n_point)
+    rest = {k: v for k, v in cfg["model"].items() if k != "arch"}
+    if arch == "stroke_transformer":
+        return StrokeTransformer(**common, **rest)
+    if arch == "stroke_bilstm":
+        return StrokeBiLSTM(**common, **rest)
+    raise ValueError(arch)
 
 
 def main():

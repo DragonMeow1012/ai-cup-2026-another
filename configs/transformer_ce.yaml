@@ -1,0 +1,50 @@
+seed: 42
+out_dir: experiments/exp01_transformer_ce
+
+data:
+  train_path: dataset/train.csv
+  test_path:  dataset/test_new.csv
+  val_size: 0.10
+  stratify_serve: true
+  batch_size: 128
+  num_workers: 2
+  maxlen: auto
+  subsample: 1.0
+
+model:
+  arch: stroke_transformer
+  emb_dim: 24
+  player_emb_dim: 48
+  d_model: 192
+  nhead: 6
+  num_layers: 4
+  dim_ff: 512
+  dropout: 0.15
+  max_len: 64
+  use_causal: true
+  rally_pool: mean
+  token_head_hidden: 0
+
+loss:
+  action:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.0}
+  point:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.0}
+  rally: {}
+  mtl: fixed
+  weights: [0.4, 0.4, 0.2]
+
+optim:
+  lr: 3.0e-4
+  weight_decay: 0.05
+  betas: [0.9, 0.95]
+  epochs: 20
+  warmup_ratio: 0.05
+  scheduler: cosine
+  clip: 1.0
+  amp: true
+
+wandb:
+  enabled: false

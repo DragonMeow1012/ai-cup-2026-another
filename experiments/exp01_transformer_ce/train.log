@@ -1,0 +1,37 @@
+/mnt/wdc4tb/users/jamessu/_yokai_home/2026_AICUP/src/models/transformer.py:106: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(enc_layer, num_layers=num_layers)
+[device] using cuda:0
+[data] N_train=13495  N_val=1500  maxlen=21
+[model] stroke_transformer #params=1.53M
+[ep 001] tr_loss=2.1249 va_loss=1.9467 F1a=0.1111 F1p=0.0958 AUC=0.5732 Final=0.1974  (2s)
+[ep 002] tr_loss=1.8369 va_loss=1.6625 F1a=0.2442 F1p=0.1464 AUC=0.8492 Final=0.3261  (4s)
+[ep 003] tr_loss=1.6168 va_loss=1.4863 F1a=0.3294 F1p=0.1923 AUC=0.9929 Final=0.4073  (6s)
+[ep 004] tr_loss=1.5011 va_loss=1.4457 F1a=0.3399 F1p=0.1945 AUC=0.9977 Final=0.4133  (8s)
+[ep 005] tr_loss=1.4418 va_loss=1.3977 F1a=0.3733 F1p=0.2001 AUC=0.9979 Final=0.4289  (9s)
+[ep 006] tr_loss=1.3994 va_loss=1.3771 F1a=0.3852 F1p=0.2054 AUC=0.9987 Final=0.4360  (11s)
+[ep 007] tr_loss=1.3712 va_loss=1.3822 F1a=0.3921 F1p=0.2128 AUC=0.9985 Final=0.4417  (13s)
+[ep 008] tr_loss=1.3522 va_loss=1.3684 F1a=0.3929 F1p=0.2123 AUC=0.9989 Final=0.4419  (15s)
+[ep 009] tr_loss=1.3406 va_loss=1.3670 F1a=0.4024 F1p=0.2168 AUC=0.9988 Final=0.4475  (16s)
+[ep 010] tr_loss=1.3231 va_loss=1.3549 F1a=0.4163 F1p=0.2127 AUC=0.9987 Final=0.4513  (18s)
+[ep 011] tr_loss=1.3082 va_loss=1.3567 F1a=0.4004 F1p=0.2181 AUC=0.9989 Final=0.4472  (20s)
+[ep 012] tr_loss=1.2905 va_loss=1.3495 F1a=0.4119 F1p=0.2166 AUC=0.9989 Final=0.4512  (22s)
+[ep 013] tr_loss=1.2839 va_loss=1.3427 F1a=0.4166 F1p=0.2124 AUC=0.9989 Final=0.4514  (23s)
+[ep 014] tr_loss=1.2713 va_loss=1.3473 F1a=0.4176 F1p=0.2178 AUC=0.9989 Final=0.4539  (25s)
+[ep 015] tr_loss=1.2639 va_loss=1.3525 F1a=0.4239 F1p=0.2137 AUC=0.9989 Final=0.4548  (27s)
+[ep 016] tr_loss=1.2533 va_loss=1.3502 F1a=0.4100 F1p=0.2194 AUC=0.9989 Final=0.4515  (29s)
+[ep 017] tr_loss=1.2467 va_loss=1.3524 F1a=0.4215 F1p=0.2251 AUC=0.9989 Final=0.4584  (30s)
+[ep 018] tr_loss=1.2342 va_loss=1.3560 F1a=0.4220 F1p=0.2279 AUC=0.9988 Final=0.4597  (32s)
+[ep 019] tr_loss=1.2236 va_loss=1.3515 F1a=0.4027 F1p=0.2238 AUC=0.9989 Final=0.4504  (34s)
+[ep 020] tr_loss=1.2245 va_loss=1.3516 F1a=0.4336 F1p=0.2210 AUC=0.9989 Final=0.4616  (36s)
+[ep 021] tr_loss=1.2082 va_loss=1.3560 F1a=0.4242 F1p=0.2269 AUC=0.9989 Final=0.4602  (37s)
+[ep 022] tr_loss=1.2017 va_loss=1.3580 F1a=0.4319 F1p=0.2265 AUC=0.9989 Final=0.4631  (39s)
+[ep 023] tr_loss=1.2016 va_loss=1.3610 F1a=0.4012 F1p=0.2263 AUC=0.9989 Final=0.4508  (41s)
+[ep 024] tr_loss=1.1923 va_loss=1.3619 F1a=0.4349 F1p=0.2242 AUC=0.9988 Final=0.4634  (43s)
+[ep 025] tr_loss=1.1903 va_loss=1.3597 F1a=0.4312 F1p=0.2240 AUC=0.9989 Final=0.4618  (44s)
+[ep 026] tr_loss=1.1906 va_loss=1.3619 F1a=0.4325 F1p=0.2265 AUC=0.9989 Final=0.4634  (46s)
+[ep 027] tr_loss=1.1872 va_loss=1.3616 F1a=0.4322 F1p=0.2259 AUC=0.9989 Final=0.4630  (48s)
+[ep 028] tr_loss=1.1838 va_loss=1.3613 F1a=0.4061 F1p=0.2259 AUC=0.9989 Final=0.4526  (49s)
+[ep 029] tr_loss=1.1874 va_loss=1.3611 F1a=0.4063 F1p=0.2260 AUC=0.9989 Final=0.4527  (51s)
+[ep 030] tr_loss=1.1851 va_loss=1.3611 F1a=0.4062 F1p=0.2257 AUC=0.9989 Final=0.4526  (53s)
+[tuned] F1a=0.4844 F1p=0.2467 Final=0.4922
+[done] best Final = 0.4634

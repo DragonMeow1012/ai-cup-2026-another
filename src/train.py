@@ -29,7 +29,7 @@ from .data import (DEFAULT_FEATURES, PLAYER_FEATURES, FeatureSpec, RallyDataset,
 from .evaluate import auc_safe, final_score, macro_f1_safe, threshold_optimize_per_class
 from .losses import (FocalCE, LogitAdjustedCE, PolyLoss, SoftMacroF1Loss,
                      UncertaintyMTL, class_balanced_weights, inv_freq_weights)
-from .models import StrokeTransformer
+from .models import StrokeBiLSTM, StrokeTransformer
 from .utils import pick_gpu, set_seed, setup_wandb
 
 
@@ -64,10 +64,14 @@ def build_model(cfg: Dict[str, Any], spec: FeatureSpec, device) -> nn.Module:
     arch = cfg["model"]["arch"]
     if arch == "stroke_transformer":
         m = StrokeTransformer(
-            vocab_sizes=vocab_sizes,
-            player_vocab_sizes=player_vocab_sizes,
-            n_action=spec.n_action,
-            n_point=spec.n_point,
+            vocab_sizes=vocab_sizes, player_vocab_sizes=player_vocab_sizes,
+            n_action=spec.n_action, n_point=spec.n_point,
+            **{k: v for k, v in cfg["model"].items() if k != "arch"},
+        )
+    elif arch == "stroke_bilstm":
+        m = StrokeBiLSTM(
+            vocab_sizes=vocab_sizes, player_vocab_sizes=player_vocab_sizes,
+            n_action=spec.n_action, n_point=spec.n_point,
             **{k: v for k, v in cfg["model"].items() if k != "arch"},
         )
     else:
