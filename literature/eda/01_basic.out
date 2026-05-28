@@ -1,0 +1,138 @@
+======================================================================
+Train shape: (84707, 18) Test shape: (5668, 17)
+Train cols: ['rally_uid', 'sex', 'match', 'numberGame', 'rally_id', 'strikeNumber', 'scoreSelf', 'scoreOther', 'serverGetPoint', 'gamePlayerId', 'gamePlayerOtherId', 'strikeId', 'handId', 'strengthId', 'spinId', 'pointId', 'actionId', 'positionId']
+Test cols : ['rally_uid', 'sex', 'match', 'numberGame', 'rally_id', 'strikeNumber', 'scoreSelf', 'scoreOther', 'gamePlayerId', 'gamePlayerOtherId', 'strikeId', 'handId', 'strengthId', 'spinId', 'pointId', 'actionId', 'positionId']
+Train rallies: 14995
+Test rallies : 1845
+
+--- Train dtypes ---
+rally_uid            int64
+sex                  int64
+match                int64
+numberGame           int64
+rally_id             int64
+strikeNumber         int64
+scoreSelf            int64
+scoreOther           int64
+serverGetPoint       int64
+gamePlayerId         int64
+gamePlayerOtherId    int64
+strikeId             int64
+handId               int64
+strengthId           int64
+spinId               int64
+pointId              int64
+actionId             int64
+positionId           int64
+dtype: object
+--- Train NA per col ---
+rally_uid            0
+sex                  0
+match                0
+numberGame           0
+rally_id             0
+strikeNumber         0
+scoreSelf            0
+scoreOther           0
+serverGetPoint       0
+gamePlayerId         0
+gamePlayerOtherId    0
+strikeId             0
+handId               0
+strengthId           0
+spinId               0
+pointId              0
+actionId             0
+positionId           0
+dtype: int64
+--- Test  NA per col ---
+rally_uid            0
+sex                  0
+match                0
+numberGame           0
+rally_id             0
+strikeNumber         0
+scoreSelf            0
+scoreOther           0
+gamePlayerId         0
+gamePlayerOtherId    0
+strikeId             0
+handId               0
+strengthId           0
+spinId               0
+pointId              0
+actionId             0
+positionId           0
+dtype: int64
+
+--- Train describe (int cols) ---
+                   min      max         mean          std
+rally_uid          1.0  15187.0  7389.995278  4389.235773
+sex                1.0      2.0     1.530735     0.499057
+match              1.0    321.0   152.269222    89.709488
+numberGame         1.0      7.0     2.951728     1.595316
+rally_id           1.0     30.0     9.950287     5.772546
+strikeNumber       1.0     52.0     4.726847     4.459886
+scoreSelf          0.0     15.0     4.467517     3.160069
+scoreOther         0.0     15.0     4.482959     3.164174
+serverGetPoint     0.0      1.0     0.529047     0.499158
+gamePlayerId       1.0    196.0    63.478662    48.643474
+gamePlayerOtherId  1.0    196.0    63.208826    48.486504
+strikeId           1.0      4.0     3.114890     1.232024
+handId             0.0      2.0     1.439775     0.522390
+strengthId         0.0      3.0     1.948009     0.720602
+spinId             0.0      5.0     2.066323     1.314226
+pointId            0.0      9.0     5.341471     3.285687
+actionId           0.0     18.0     7.292774     5.390784
+positionId         0.0      3.0     0.443942     0.836338
+
+--- Test  describe ---
+                       min      max          mean          std
+rally_uid          15188.0  21055.0  18409.590155  1869.250407
+sex                    1.0      2.0      1.497706     0.500039
+match                 10.0    363.0    226.111327   122.932226
+numberGame             1.0      7.0      2.897142     1.524868
+rally_id               1.0     31.0      8.949894     6.196445
+strikeNumber           1.0     24.0      2.991708     2.508169
+scoreSelf              0.0     16.0      4.634792     3.408074
+scoreOther             0.0     16.0      4.616796     3.379729
+gamePlayerId           2.0    206.0     77.597212    63.213243
+gamePlayerOtherId      2.0    206.0     76.988709    63.007647
+strikeId               1.0      4.0      2.551694     1.332618
+handId                 1.0      2.0      1.404023     0.490745
+strengthId             1.0      3.0      1.982534     0.598697
+spinId                 1.0      5.0      2.374030     1.404388
+pointId                0.0      9.0      6.280522     2.547310
+actionId               0.0     18.0      8.837332     5.575698
+positionId             0.0      3.0      0.772054     0.946560
+
+--- Train unique counts ---
+  sex                  n_unique=   2  values=[1, 2]
+  match                n_unique= 216  values=[1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 17, 18, 20, 22, 26, 27, 28, 29, 30, 31, 32, 33, 34]...
+  numberGame           n_unique=   7  values=[1, 2, 3, 4, 5, 6, 7]
+  strikeNumber         n_unique=  52  values=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]...
+  serverGetPoint       n_unique=   2  values=[0, 1]
+  gamePlayerId         n_unique= 166  values=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28]...
+  gamePlayerOtherId    n_unique= 166  values=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28]...
+  strikeId             n_unique=   3  values=[1, 2, 4]
+  handId               n_unique=   3  values=[0, 1, 2]
+  strengthId           n_unique=   4  values=[0, 1, 2, 3]
+  spinId               n_unique=   6  values=[0, 1, 2, 3, 4, 5]
+  pointId              n_unique=  10  values=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  actionId             n_unique=  19  values=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  positionId           n_unique=   4  values=[0, 1, 2, 3]
+
+--- Test  unique counts ---
+  sex                  n_unique=   2  values=[1, 2]
+  match                n_unique=  79  values=[10, 15, 16, 19, 23, 25, 56, 58, 60, 64, 67, 68, 69, 75, 83, 84, 100, 101, 102, 114, 118, 122, 123, 140, 148]...
+  numberGame           n_unique=   7  values=[1, 2, 3, 4, 5, 6, 7]
+  strikeNumber         n_unique=  24  values=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+  gamePlayerId         n_unique=  71  values=[2, 6, 8, 12, 14, 15, 16, 17, 25, 26, 27, 28, 30, 31, 32, 35, 36, 38, 39, 46, 47, 49, 50, 56, 61]...
+  gamePlayerOtherId    n_unique=  71  values=[2, 6, 8, 12, 14, 15, 16, 17, 25, 26, 27, 28, 30, 31, 32, 35, 36, 38, 39, 46, 47, 49, 50, 56, 61]...
+  strikeId             n_unique=   3  values=[1, 2, 4]
+  handId               n_unique=   2  values=[1, 2]
+  strengthId           n_unique=   3  values=[1, 2, 3]
+  spinId               n_unique=   5  values=[1, 2, 3, 4, 5]
+  pointId              n_unique=  10  values=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  actionId             n_unique=  19  values=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  positionId           n_unique=   4  values=[0, 1, 2, 3]

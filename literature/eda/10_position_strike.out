@@ -1,0 +1,80 @@
+=== positionId 在不同 strikeNumber 的分布 ===
+  sn=1 (n=14995): {0: 3353, 1: 7976, 2: 912, 3: 2754}
+  sn=2 (n=13126): {0: 2990, 1: 4947, 2: 3382, 3: 1807}
+  sn=3 (n=10541): {0: 10541}
+  sn=4 (n=7511): {0: 7511}
+  sn=5 (n=5578): {0: 5578}
+
+=== strikeId 在不同 strikeNumber 的分布 (valid) ===
+strikeId          1      2      4
+strikeNumber                     
+1             14995      0      0
+2                 0  13126      0
+3                 0      0  10541
+4                 0      0   7511
+5                 0      0   5578
+6                 0      0   3980
+7                 0      0   3006
+8                 0      0   2213
+
+=== actionId 分布 by strikeId ===
+  strikeId=1 (n=14995): top actionId = {15: 8561, 0: 3547, 16: 1747, 17: 696, 18: 444}
+  strikeId=2 (n=13126): top actionId = {10: 4723, 1: 2101, 11: 2033, 4: 1933, 7: 764, 12: 598, 6: 584, 9: 212}
+  strikeId=4 (n=41591): top actionId = {1: 10612, 10: 5757, 6: 4699, 13: 4663, 2: 4625, 12: 3446, 5: 3170, 3: 1600}
+
+=== 第 1 拍 (strikeId=1) actionId 分布完整 ===
+actionId
+0     3547
+15    8561
+16    1747
+17     696
+18     444
+Name: count, dtype: int64
+
+=== 第 2 拍 (strikeId=2) actionId 分布完整 ===
+actionId
+0        4
+1     2101
+3       64
+4     1933
+6      584
+7      764
+8      109
+9      212
+10    4723
+11    2033
+12     598
+15       1
+Name: count, dtype: int64
+
+=== 第 3+ 拍 (strikeId=4) actionId 分布完整 ===
+actionId
+1     10612
+2      4625
+3      1600
+4       284
+5      3170
+6      4699
+7       367
+8       207
+9       462
+10     5757
+11     1244
+12     3446
+13     4663
+14      455
+Name: count, dtype: int64
+
+=== handId 在 valid 內分布 ===
+{1: 38482, 2: 31230}
+
+=== Train vs Test distribution shift ===
+  sex            : KL(test || train)=0.0040, train_top=2(0.542) test_top=1(0.502)
+  strikeId       : KL(test || train)=0.0531, train_top=4(0.597) test_top=4(0.439)
+  handId         : KL(test || train)=0.0039, train_top=1(0.552) test_top=1(0.596)
+  strengthId     : KL(test || train)=0.0047, train_top=2(0.600) test_top=2(0.641)
+  spinId         : KL(test || train)=0.0101, train_top=1(0.395) test_top=1(0.361)
+  pointId        : KL(test || train)=0.0126, train_top=9(0.256) test_top=9(0.261)
+  actionId       : KL(test || train)=0.0722, train_top=1(0.182) test_top=15(0.219)
+  positionId     : KL(test || train)=0.0784, train_top=0(0.688) test_top=0(0.499)
+  numberGame     : KL(test || train)=0.0083, train_top=3(0.225) test_top=1(0.233)

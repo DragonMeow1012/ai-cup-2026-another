@@ -1,0 +1,49 @@
+=== Mutual Information with pointId_next ===
+H(pointId_next) = 1.8291 nats (max if uniform 10 classes = 2.3026)
+
+  feature           : MI(feat -> pointId_next)
+  actionId          : 0.0654 nats (3.58% of H(Y))
+  pointId           : 0.0887 nats (4.85% of H(Y))
+  handId            : 0.0111 nats (0.61% of H(Y))
+  strikeId          : 0.0247 nats (1.35% of H(Y))
+  spinId            : 0.0454 nats (2.48% of H(Y))
+  strengthId        : 0.0092 nats (0.50% of H(Y))
+  handId_next       : 0.0096 nats (0.52% of H(Y))
+  strikeId_next     : 0.0211 nats (1.15% of H(Y))
+  spinId_next       : 0.1174 nats (6.42% of H(Y))
+
+=== Multi-feature MI: pointId_next ===
+  cond on ('actionId',): MI = 0.0654 (3.58% of H(Y)), n_unique_x = 19
+  cond on ('handId_next',): MI = 0.0096 (0.52% of H(Y)), n_unique_x = 2
+  cond on ('spinId',): MI = 0.0454 (2.48% of H(Y)), n_unique_x = 5
+  cond on ('actionId', 'handId_next'): MI = 0.0846 (4.63% of H(Y)), n_unique_x = 38
+  cond on ('actionId', 'spinId'): MI = 0.0850 (4.64% of H(Y)), n_unique_x = 88
+  cond on ('actionId', 'spinId', 'handId_next'): MI = 0.1086 (5.93% of H(Y)), n_unique_x = 170
+  cond on ('actionId', 'spinId', 'handId_next', 'strikeId'): MI = 0.1223 (6.69% of H(Y)), n_unique_x = 250
+
+
+=== Mutual Information with actionId_next ===
+H(actionId_next) = 2.2672 (max if uniform 19 = 2.9444)
+  actionId          : 0.5935 nats (26.18% of H(Y))
+  pointId           : 0.3079 nats (13.58% of H(Y))
+  handId            : 0.0458 nats (2.02% of H(Y))
+  strikeId          : 0.1894 nats (8.35% of H(Y))
+  spinId            : 0.3783 nats (16.69% of H(Y))
+  strengthId        : 0.0816 nats (3.60% of H(Y))
+  strikeId_next     : 0.1658 nats (7.31% of H(Y))
+  cond on ('strikeId_next',): MI = 0.1658 (7.31% of H(Y)), n_unique = 2
+  cond on ('strikeId', 'actionId'): MI = 0.6141 (27.08% of H(Y)), n_unique = 31
+  cond on ('strikeId_next', 'actionId'): MI = 0.5936 (26.18% of H(Y)), n_unique = 21
+  cond on ('strikeId_next', 'actionId', 'pointId'): MI = 0.7493 (33.05% of H(Y)), n_unique = 180
+  cond on ('strikeId_next', 'actionId', 'pointId', 'spinId'): MI = 0.8196 (36.15% of H(Y)), n_unique = 612
+
+=== Lookup-table baseline ===
+  cond=('strikeId_next',) -> actionId_next: macro-F1=0.0417, acc=0.2787
+  cond=('strikeId_next', 'actionId') -> actionId_next: macro-F1=0.1374, acc=0.3803
+  cond=('strikeId_next', 'actionId', 'pointId') -> actionId_next: macro-F1=0.1635, acc=0.4386
+  cond=('strikeId_next', 'actionId', 'pointId', 'spinId') -> actionId_next: macro-F1=0.1874, acc=0.4460
+  cond=('strikeNumber', 'actionId', 'pointId') -> actionId_next: macro-F1=0.1658, acc=0.4404
+  cond=('handId_next', 'actionId') -> pointId_next: macro-F1=0.0946, acc=0.2982
+  cond=('handId_next', 'actionId', 'spinId') -> pointId_next: macro-F1=0.1106, acc=0.3020
+  cond=('handId_next', 'actionId', 'pointId') -> pointId_next: macro-F1=0.1422, acc=0.3083
+  cond=('handId_next', 'actionId', 'pointId', 'spinId') -> pointId_next: macro-F1=0.1559, acc=0.3050

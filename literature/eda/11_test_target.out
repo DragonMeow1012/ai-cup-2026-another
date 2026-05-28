@@ -1,0 +1,69 @@
+Test known_len 分布:
+  k=  1:  508 rallies (27.53%)
+  k=  2:  475 rallies (25.75%)
+  k=  3:  308 rallies (16.69%)
+  k=  4:  187 rallies (10.14%)
+  k=  5:  137 rallies ( 7.43%)
+  k=  6:   76 rallies ( 4.12%)
+  k=  7:   63 rallies ( 3.41%)
+  k=  8:   30 rallies ( 1.63%)
+  k=  9:   13 rallies ( 0.70%)
+  k= 10:   14 rallies ( 0.76%)
+  k= 11:    8 rallies ( 0.43%)
+  k= 12:    8 rallies ( 0.43%)
+  k= 13:    5 rallies ( 0.27%)
+  k= 14:    4 rallies ( 0.22%)
+  k= 15:    3 rallies ( 0.16%)
+  k= 16:    3 rallies ( 0.16%)
+  k= 18:    1 rallies ( 0.05%)
+  k= 19:    1 rallies ( 0.05%)
+  k= 24:    1 rallies ( 0.05%)
+
+=== 預估 test target actionId 分布 (基於 test known_len 分布加權 train) ===
+預估 test actionId target 分布:
+  actionId= 0:  0.01%
+  actionId= 1: 24.10%
+  actionId= 2:  7.89%
+  actionId= 3:  2.43%
+  actionId= 4:  4.72%
+  actionId= 5:  5.66%
+  actionId= 6:  9.78%
+  actionId= 7:  2.45%
+  actionId= 8:  0.63%
+  actionId= 9:  1.29%
+  actionId=10: 19.37%
+  actionId=11:  6.60%
+  actionId=12:  6.01%
+  actionId=13:  8.49%
+  actionId=14:  0.56%
+  actionId=15:  0.00%
+  actionId=16:  0.00%
+  actionId=17:  0.00%
+  actionId=18:  0.00%
+
+預估 test pointId target 分布:
+  pointId= 0:  0.54%
+  pointId= 1:  1.19%
+  pointId= 2:  3.83%
+  pointId= 3:  0.38%
+  pointId= 4:  5.19%
+  pointId= 5: 11.79%
+  pointId= 6:  7.33%
+  pointId= 7: 16.71%
+  pointId= 8: 22.82%
+  pointId= 9: 30.23%
+
+Lookup (sn,action,point,spin) baseline on val: A_macroF1=0.1859, P_macroF1=0.1549
+
+Train server win rate (sgp=1): 0.5499
+
+Train 模擬: 在「input 序列」中最後一拍是 server 是否能預測 sgp?
+serverGetPoint                0         1
+last_is_server_so_far                    
+0                      0.409527  0.590473
+1                      0.539212  0.460788
+給定 last in input is server, P(sgp=1):
+last_is_server_so_far
+0    0.590473
+1    0.460788
+Name: 1, dtype: float64

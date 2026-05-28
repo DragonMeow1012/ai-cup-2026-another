@@ -1,0 +1,107 @@
+=== Train rally_uid=1 完整內容 ===
+    rally_uid  sex  match  numberGame  rally_id  strikeNumber  scoreSelf  scoreOther  serverGetPoint  gamePlayerId  gamePlayerOtherId  strikeId  handId  strengthId  spinId  pointId  actionId  positionId
+0           1    2      1           1         1             1          0           0               0             1                  2         1       1           2       3        9        15           1
+1           1    2      1           1         1             2          0           0               0             2                  1         2       2           1       2        5        12           1
+2           1    2      1           1         1             3          0           0               0             1                  2         4       2           2       2        6        10           0
+3           1    2      1           1         1             4          0           0               0             2                  1         4       2           1       2        5        10           0
+4           1    2      1           1         1             5          0           0               0             1                  2         4       2           2       2        6        10           0
+5           1    2      1           1         1             6          0           0               0             2                  1         4       2           1       2        5        10           0
+6           1    2      1           1         1             7          0           0               0             1                  2         4       2           2       2        6        10           0
+7           1    2      1           1         1             8          0           0               0             2                  1         4       2           1       2        5        10           0
+8           1    2      1           1         1             9          0           0               0             1                  2         4       2           2       2        6        10           0
+9           1    2      1           1         1            10          0           0               0             2                  1         4       2           1       2        5        10           0
+10          1    2      1           1         1            11          0           0               0             1                  2         4       2           2       2        6        10           0
+11          1    2      1           1         1            12          0           0               0             2                  1         4       2           1       2        4        10           0
+12          1    2      1           1         1            13          0           0               0             1                  2         4       2           1       2        9        10           0
+13          1    2      1           1         1            14          0           0               0             2                  1         4       1           3       3        9         3           0
+14          1    2      1           1         1            15          0           0               0             1                  2         4       0           0       0        0         0           0
+
+=== Train rally_uid=2 完整內容 ===
+    rally_uid  sex  match  numberGame  rally_id  strikeNumber  scoreSelf  scoreOther  serverGetPoint  gamePlayerId  gamePlayerOtherId  strikeId  handId  strengthId  spinId  pointId  actionId  positionId
+15          2    2      1           1         2             1          0           1               1             1                  2         1       1           2       3        9        15           1
+16          2    2      1           1         2             2          1           0               1             2                  1         2       2           1       2        8        12           1
+17          2    2      1           1         2             3          0           1               1             1                  2         4       1           2       2        7         3           0
+18          2    2      1           1         2             4          1           0               1             2                  1         4       2           0       0        0        13           0
+
+=== Train rally_uid=3 完整內容 ===
+    rally_uid  sex  match  numberGame  rally_id  strikeNumber  scoreSelf  scoreOther  serverGetPoint  gamePlayerId  gamePlayerOtherId  strikeId  handId  strengthId  spinId  pointId  actionId  positionId
+19          3    2      1           1         3             1          1           1               0             2                  1         1       2           3       4        9        15           1
+20          3    2      1           1         3             2          1           1               0             1                  2         2       2           2       3        9         6           1
+21          3    2      1           1         3             3          1           1               0             2                  1         4       2           1       2        3        12           0
+22          3    2      1           1         3             4          1           1               0             1                  2         4       2           2       2        6        10           0
+23          3    2      1           1         3             5          1           1               0             2                  1         4       2           1       2        5        10           0
+24          3    2      1           1         3             6          1           1               0             1                  2         4       2           2       2        8        10           0
+25          3    2      1           1         3             7          1           1               0             2                  1         4       1           3       3        0         3           0
+
+=== Test rally_uid=15188 完整內容 (test 第一個) ===
+   rally_uid  sex  match  numberGame  rally_id  strikeNumber  scoreSelf  scoreOther  gamePlayerId  gamePlayerOtherId  strikeId  handId  strengthId  spinId  pointId  actionId  positionId
+0      15188    1     10           1         1             1          0           0            15                 16         1       1           2       4        4        15           1
+
+=== Test rally_uid=15194 (應該有 4 拍) ===
+   rally_uid  sex  match  numberGame  rally_id  strikeNumber  scoreSelf  scoreOther  gamePlayerId  gamePlayerOtherId  strikeId  handId  strengthId  spinId  pointId  actionId  positionId
+2      15194    1     10           1         7             1          3           3            16                 15         1       1           2       5        2        15           1
+3      15194    1     10           1         7             2          3           3            15                 16         2       1           1       2        2        11           1
+4      15194    1     10           1         7             3          3           3            16                 15         4       1           1       2        5        11           0
+5      15194    1     10           1         7             4          3           3            15                 16         4       2           2       4        9         4           0
+
+--- Train 最後一拍 各欄位 0 比例 ---
+  handId          value=0 比例:   7.49% (n=1123/14995)
+  strengthId      value=0 比例:  19.61% (n=2940/14995)
+  spinId          value=0 比例:  19.87% (n=2980/14995)
+  actionId        value=0 比例:  13.64% (n=2046/14995)
+  pointId         value=0 比例:  99.99% (n=14993/14995)
+  positionId      value=0 比例:  90.24% (n=13531/14995)
+  strikeId        value=0 比例:   0.00% (n=0/14995)
+
+--- Train 最後一拍 strikeId 分布 ---
+strikeId
+4    13126
+2     1869
+Name: count, dtype: int64
+
+--- 按距 rally 末位的位置看 actionId 分布 ---
+  pos_from_end=0 (n=14995): actionId top5 = {13: 3185, 1: 2722, 0: 2046, 2: 1714, 6: 1352}
+  pos_from_end=1 (n=14995): actionId top5 = {1: 4003, 2: 1582, 6: 1420, 10: 1251, 15: 1044}
+  pos_from_end=2 (n=13126): actionId top5 = {10: 2063, 1: 2054, 15: 1451, 13: 1302, 6: 1049}
+  pos_from_end=3 (n=10541): actionId top5 = {1: 1779, 15: 1694, 10: 1307, 6: 794, 0: 749}
+  pos_from_end=4 (n=7511): actionId top5 = {10: 1190, 15: 1123, 1: 1112, 13: 537, 6: 536}
+
+--- 按距 rally 末位的位置看 pointId 分布 ---
+  pos_from_end=0 (n=14995): pointId top5 = {0: 14993, 1: 2}
+  pos_from_end=1 (n=14995): pointId top5 = {9: 4869, 7: 3350, 8: 2931, 5: 1356, 4: 800}
+  pos_from_end=2 (n=13126): pointId top5 = {9: 3296, 8: 2832, 5: 1982, 7: 1789, 4: 971}
+  pos_from_end=3 (n=10541): pointId top5 = {9: 2575, 8: 1977, 5: 1467, 7: 1176, 2: 1015}
+  pos_from_end=4 (n=7511): pointId top5 = {9: 1893, 8: 1431, 5: 1003, 7: 795, 2: 728}
+
+
+Train serverGetPoint 每 rally 唯一值數 == 1 的 rally 比例: 100.0000%
+Train serverGetPoint 每 rally 唯一值數 distribution: {1: 14995}
+
+--- 發球得分 vs 接球得分 vs 最後一拍打球者 ---
+sgp=1 (發球者得分) 時, 最後一拍是 server 的比例: 0.0009701673538685423
+sgp=0 (接球者得分) 時, 最後一拍是 server 的比例: 0.9988146392058083
+
+sgp=1 時, 倒數第二拍是 server 的比例: 0.9992723744845986
+sgp=0 時, 倒數第二拍是 server 的比例: 0.0017780411912875981
+
+
+Train 同 rally 內 (scoreSelf,scoreOther) 唯一組合數 == 1 的 rally 比例: 20.34%
+唯一組合數 distribution: {2: 11945, 1: 3050}
+
+例子 (rally_uid=1) score 變化:
+    strikeNumber  gamePlayerId  gamePlayerOtherId  scoreSelf  scoreOther  serverGetPoint
+0              1             1                  2          0           0               0
+1              2             2                  1          0           0               0
+2              3             1                  2          0           0               0
+3              4             2                  1          0           0               0
+4              5             1                  2          0           0               0
+5              6             2                  1          0           0               0
+6              7             1                  2          0           0               0
+7              8             2                  1          0           0               0
+8              9             1                  2          0           0               0
+9             10             2                  1          0           0               0
+10            11             1                  2          0           0               0
+11            12             2                  1          0           0               0
+12            13             1                  2          0           0               0
+13            14             2                  1          0           0               0
+14            15             1                  2          0           0               0
