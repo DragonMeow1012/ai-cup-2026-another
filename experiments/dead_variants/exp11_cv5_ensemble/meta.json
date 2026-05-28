@@ -1,0 +1,12 @@
+{
+  "n_folds": 5,
+  "lgbm_blend": false,
+  "tx_w": 0.5,
+  "rally_tx_only": false,
+  "k1_mask": true,
+  "zero_mask": true,
+  "oof_F1a_tuned": 0.4302624558207787,
+  "oof_F1p_tuned": 0.20405899281639442,
+  "oof_AUC": 0.9983354737875431,
+  "oof_Final_tuned": 0.4533956742123779
+}

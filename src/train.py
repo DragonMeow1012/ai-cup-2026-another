@@ -170,6 +170,12 @@ def make_loaders(cfg, train_df, spec, seed):
     # Decouple the train/val split seed from the trainer seed so that multi-seed
     # ensembles can be honestly evaluated on a single shared val set.
     split_seed = cfg["data"].get("val_split_seed", 42)
+    # K-fold support: if `data.fold_idx` and `data.n_folds` are given, use a
+    # stratified k-fold split instead of the single train/val split. The val set is
+    # the i-th fold; train is the rest. All k models share the same fold scheme so
+    # OOF predictions concatenated across folds cover the full train with no leakage.
+    fold_idx = cfg["data"].get("fold_idx", None)
+    n_folds = cfg["data"].get("n_folds", None)
     if cfg["data"].get("maxlen", "auto") == "auto":
         maxlen = int(max(8, np.percentile(L, 99)))
     else:
@@ -177,8 +183,15 @@ def make_loaders(cfg, train_df, spec, seed):
     maxlen = max(maxlen, 8)
     idx = np.arange(len(rallies))
     strat = (yR > 0.5).astype(int) if cfg["data"].get("stratify_serve", True) else None
-    tr_idx, va_idx = train_test_split(idx, test_size=cfg["data"].get("val_size", 0.10),
-                                      random_state=split_seed, stratify=strat)
+    if fold_idx is not None and n_folds is not None:
+        from sklearn.model_selection import StratifiedKFold
+        skf = StratifiedKFold(n_splits=int(n_folds), shuffle=True, random_state=split_seed)
+        folds = list(skf.split(idx, strat))
+        tr_idx, va_idx = folds[int(fold_idx)]
+        print(f"[cv] fold {fold_idx}/{n_folds}: train_n={len(tr_idx)} val_n={len(va_idx)}")
+    else:
+        tr_idx, va_idx = train_test_split(idx, test_size=cfg["data"].get("val_size", 0.10),
+                                          random_state=split_seed, stratify=strat)
     tr_rallies = [rallies[i] for i in tr_idx]
     va_rallies = [rallies[i] for i in va_idx]
     length_aug_prob = float(cfg["data"].get("length_aug_prob", 0.0))
@@ -217,6 +230,10 @@ def main():
                     help="Smoke-test mode: 1% subsample, 2 epochs, tiny model overrides.")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--out_dir", default=None)
+    ap.add_argument("--fold_idx", type=int, default=None,
+                    help="Override data.fold_idx for K-fold CV")
+    ap.add_argument("--n_folds", type=int, default=None,
+                    help="Override data.n_folds for K-fold CV")
     args = ap.parse_args()
 
     cfg = load_yaml(args.config)
@@ -236,6 +253,10 @@ def main():
         cfg["optim"]["epochs"] = args.epochs
     if args.seed is not None:
         cfg["seed"] = args.seed
+    if args.fold_idx is not None:
+        cfg.setdefault("data", {})["fold_idx"] = args.fold_idx
+    if args.n_folds is not None:
+        cfg.setdefault("data", {})["n_folds"] = args.n_folds
 
     seed = cfg.get("seed", 42)
     set_seed(seed)
