@@ -1,0 +1,40 @@
+/mnt/wdc4tb/users/jamessu/_yokai_home/2026_AICUP/src/models/transformer.py:109: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(enc_layer, num_layers=num_layers)
+[device] using cuda:0
+[cv] fold 1/5: train_n=10501 val_n=2625
+[data] N_train=10501  N_val=2625  maxlen=21
+[model] stroke_transformer #params=1.53M
+/mnt/wdc4tb/users/jamessu/_yokai_home/2026_AICUP/src/train.py:127: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+[ep 001] tr_loss=2.2056 va_loss=1.9803 F1a=0.0861 F1p=0.1096 AUC=0.5928 Final=0.1968  (2s)
+[ep 002] tr_loss=1.9568 va_loss=1.6857 F1a=0.2229 F1p=0.1172 AUC=0.9319 Final=0.3224  (3s)
+[ep 003] tr_loss=1.7302 va_loss=1.5603 F1a=0.2891 F1p=0.1282 AUC=0.9894 Final=0.3648  (5s)
+[ep 004] tr_loss=1.6185 va_loss=1.4637 F1a=0.3096 F1p=0.1500 AUC=0.9975 Final=0.3833  (6s)
+[ep 005] tr_loss=1.5077 va_loss=1.4255 F1a=0.3314 F1p=0.1541 AUC=0.9989 Final=0.3940  (8s)
+[ep 006] tr_loss=1.4964 va_loss=1.3993 F1a=0.3607 F1p=0.1676 AUC=0.9995 Final=0.4112  (10s)
+[ep 007] tr_loss=1.4705 va_loss=1.3937 F1a=0.3731 F1p=0.1828 AUC=0.9992 Final=0.4222  (11s)
+[ep 008] tr_loss=1.4360 va_loss=1.3830 F1a=0.3762 F1p=0.1543 AUC=0.9991 Final=0.4120  (13s)
+[ep 009] tr_loss=1.4116 va_loss=1.3839 F1a=0.3804 F1p=0.1741 AUC=0.9992 Final=0.4217  (14s)
+[ep 010] tr_loss=1.3865 va_loss=1.3751 F1a=0.3751 F1p=0.1868 AUC=0.9995 Final=0.4246  (16s)
+[ep 011] tr_loss=1.3682 va_loss=1.3690 F1a=0.3869 F1p=0.1830 AUC=0.9993 Final=0.4278  (17s)
+[ep 012] tr_loss=1.3558 va_loss=1.3476 F1a=0.3940 F1p=0.1901 AUC=0.9994 Final=0.4335  (19s)
+[ep 013] tr_loss=1.3359 va_loss=1.3744 F1a=0.3874 F1p=0.1934 AUC=0.9991 Final=0.4322  (20s)
+[ep 014] tr_loss=1.3223 va_loss=1.3597 F1a=0.4048 F1p=0.1952 AUC=0.9996 Final=0.4399  (22s)
+[ep 015] tr_loss=1.3007 va_loss=1.3811 F1a=0.4019 F1p=0.1976 AUC=0.9994 Final=0.4397  (23s)
+[ep 016] tr_loss=1.3050 va_loss=1.3789 F1a=0.4061 F1p=0.1893 AUC=0.9994 Final=0.4380  (25s)
+[ep 017] tr_loss=1.2832 va_loss=1.3640 F1a=0.4050 F1p=0.1942 AUC=0.9992 Final=0.4395  (26s)
+[ep 018] tr_loss=1.2673 va_loss=1.3853 F1a=0.3947 F1p=0.1981 AUC=0.9995 Final=0.4370  (28s)
+[ep 019] tr_loss=1.2606 va_loss=1.3863 F1a=0.3983 F1p=0.1927 AUC=0.9992 Final=0.4363  (29s)
+[ep 020] tr_loss=1.2608 va_loss=1.3766 F1a=0.4121 F1p=0.2000 AUC=0.9995 Final=0.4448  (30s)
+[ep 021] tr_loss=1.2420 va_loss=1.3906 F1a=0.4081 F1p=0.2010 AUC=0.9992 Final=0.4435  (32s)
+[ep 022] tr_loss=1.2384 va_loss=1.3875 F1a=0.4121 F1p=0.1931 AUC=0.9996 Final=0.4420  (33s)
+[ep 023] tr_loss=1.2332 va_loss=1.3859 F1a=0.4132 F1p=0.1982 AUC=0.9993 Final=0.4444  (35s)
+[ep 024] tr_loss=1.2224 va_loss=1.3859 F1a=0.4133 F1p=0.1965 AUC=0.9995 Final=0.4438  (36s)
+[ep 025] tr_loss=1.2138 va_loss=1.3912 F1a=0.4141 F1p=0.1986 AUC=0.9996 Final=0.4450  (38s)
+[ep 026] tr_loss=1.2265 va_loss=1.3943 F1a=0.4147 F1p=0.1965 AUC=0.9995 Final=0.4444  (39s)
+[ep 027] tr_loss=1.2176 va_loss=1.3928 F1a=0.4143 F1p=0.1968 AUC=0.9996 Final=0.4444  (41s)
+[ep 028] tr_loss=1.2104 va_loss=1.3945 F1a=0.4156 F1p=0.1968 AUC=0.9995 Final=0.4449  (42s)
+[ep 029] tr_loss=1.2153 va_loss=1.3940 F1a=0.4144 F1p=0.1966 AUC=0.9995 Final=0.4443  (44s)
+[ep 030] tr_loss=1.2106 va_loss=1.3942 F1a=0.4152 F1p=0.1969 AUC=0.9995 Final=0.4447  (45s)
+[tuned] F1a=0.4562 F1p=0.2327 Final=0.4755
+[done] best Final = 0.4450
