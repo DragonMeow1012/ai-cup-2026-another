@@ -1,0 +1,85 @@
+Test 的 known 序列長度分布:
+1     508
+2     475
+3     308
+4     187
+5     137
+6      76
+7      63
+8      30
+9      13
+10     14
+11      8
+12      8
+13      5
+14      4
+15      3
+Name: count, dtype: int64
+
+Train 可生成的 next-stroke samples: 54717
+
+--- 對不同 known_len k, next-stroke label 的 entropy 與 majority baseline ---
+  k      n  A_entropy  A_maj%  P_entropy  P_maj% A_maj P_maj
+  1  13126     1.8123  35.98%     1.9547  28.05%    10     9
+  2  10541     2.0849  34.10%     1.7636  32.16%     1     9
+  3   7511     2.1431  23.29%     1.7083  31.38%     1     9
+  4   5578     2.1205  26.62%     1.6806  32.00%     1     9
+  5   3980     2.1380  22.01%     1.6782  30.30%     1     9
+  6   3006     2.1504  24.48%     1.7029  30.04%     1     9
+  7   2213     2.1936  19.97%     1.7460  28.83%     1     9
+  8   1693     2.1833  22.45%     1.7451  28.47%     1     9
+ 10   1027     2.1754  20.93%     1.8134  25.32%     1     9
+ 15    355     2.1284  22.82%     1.8923  20.85%    10     8
+
+--- 整體 (所有 k) ---
+all_n=54717 A_entropy=2.2672 P_entropy=1.8291
+
+--- 短序列 baseline: 對每個 k 用對應的 majority class ---
+  per-k majority baseline: actionId macro-F1 = 0.0435
+  per-k majority baseline: pointId  macro-F1 = 0.0572
+  global majority baseline: actionId macro-F1 = 0.0198 (maj=1)
+  global majority baseline: pointId  macro-F1 = 0.0454 (maj=9)
+
+--- 第 k+1 拍的 strikeId 分布 (按 k) ---
+  k=1: strikeId_next dist = {2.0: 13126}
+  k=2: strikeId_next dist = {4.0: 10541}
+  k=3: strikeId_next dist = {4.0: 7511}
+  k=4: strikeId_next dist = {4.0: 5578}
+  k=5: strikeId_next dist = {4.0: 3980}
+  k=6: strikeId_next dist = {4.0: 3006}
+
+--- next actionId 在 strikeId_next=2 (接發) 的分布 (k=1 對應) ---
+actionId_next
+10    4723
+1     2101
+11    2033
+4     1933
+7      764
+12     598
+6      584
+9      212
+Name: count, dtype: int64
+
+--- next actionId 在 strikeId_next=4 (rally 中段) 的分布 (k=2 對應) ---
+actionId_next
+1     3594
+10    1843
+6     1056
+2      843
+13     696
+5      598
+11     577
+12     402
+Name: count, dtype: int64
+
+--- next actionId 在 k=3 對應 ---
+actionId_next
+1     1749
+13    1398
+6      944
+10     814
+2      806
+5      686
+12     496
+11     171
+Name: count, dtype: int64

@@ -1,0 +1,29 @@
+{
+  "train_rally_size_mean": 5.649016338779593,
+  "train_rally_size_median": 5.0,
+  "train_rally_size_p95": 13.0,
+  "train_rally_size_max": 52,
+  "train_effective_mean": 4.649016338779593,
+  "train_effective_median": 4.0,
+  "train_effective_p95": 12.0,
+  "test_size_mean": 3.0720867208672087,
+  "test_size_median": 2.0,
+  "test_size_p95": 7.0,
+  "test_size_max": 24,
+  "test_pct_len_1": 0.2753387533875339,
+  "test_pct_len_2": 0.25745257452574527,
+  "test_pct_len_3": 0.16693766937669377,
+  "test_pct_len_le3": 0.699728997289973,
+  "train_eff_pct_le3": 0.49909969989996666,
+  "train_last_handId0_ratio": 0.0748916305435145,
+  "train_last_strikeId_values": [
+    [
+      4,
+      13126
+    ],
+    [
+      2,
+      1869
+    ]
+  ]
+}

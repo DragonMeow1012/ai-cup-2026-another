@@ -1,0 +1,29 @@
+Train 玩家數: 166
+Test  玩家數: 71
+交集 |T ∩ Tr|: 40
+Test only (沒在 train 看過): 31
+Train only: 126
+
+
+Test rallies: 1845
+  兩個 player 都在 train 看過: 842 (45.64%)
+  只有一個沒看過: 888
+  兩個都沒看過: 115
+  至少一個沒看過: 1003 (54.36%)
+
+Train match 數: 216
+Test  match 數: 79
+交集: 0
+Test only match: 79
+Train only match: 216
+Test rally match 在 train 看過比例: 0.00%
+
+rally_uid 是否重疊: 0
+train rally_uid range: [1, 15187]
+test  rally_uid range: [15188, 21055]
+
+Train player 出現次數: min=3 median=458 max=12260
+Test  player 出現次數: min=35 median=91 max=660
+
+Train 中出現 <10 次的玩家數 (稀有): 2
+Test 玩家中屬於 train rare 的: 0

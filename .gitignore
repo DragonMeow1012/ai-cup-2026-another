@@ -17,3 +17,6 @@ runs/
 wandb/
 outputs/
 logs/
+experiments/*/best.pt
+experiments/*/last.pt
+experiments/*/submission_*.csv

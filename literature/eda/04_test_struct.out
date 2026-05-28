@@ -1,0 +1,29 @@
+Test 每 rally 起始 strikeNumber == 1 的比例: 1.0
+Test 起始 strikeNumber distribution: {1: 1845}
+Test strikeNumber 完全連續且從1開始的 rally 比例: 1.0
+
+--- Test 最後一拍 (即 known n-1 拍中的最後一拍) 各欄位 0 比例 ---
+  handId          ==0 比例:   0.00%
+  strengthId      ==0 比例:   0.00%
+  spinId          ==0 比例:   0.00%
+  actionId        ==0 比例:   3.85%
+  pointId         ==0 比例:   0.60%
+  positionId      ==0 比例:  52.30%
+  strikeId        ==0 比例:   0.00%
+
+Train actionId==0 總數: 5597, 其中不是 rally 最後一行的: 3551
+Train pointId==0 總數: 15263, 其中不是 rally 最後一行的: 270
+
+Train 第一拍 strikeId distribution: {1: 14995}
+Train 第二拍 strikeId distribution: {2: 14995}
+Train 第三拍 strikeId distribution: {4: 13126}
+Train 第四拍 strikeId distribution: {4: 10541}
+
+Test 第一拍 strikeId distribution: {1: 1845}
+Test 第二拍 strikeId distribution: {2: 1337}
+Test 第三拍 strikeId distribution: {4: 862}
+
+Train positionId 在 strikeNumber=1 distribution: {1: 7976, 0: 3353, 3: 2754, 2: 912}
+Train positionId 在 strikeNumber=2 distribution: {1: 5709, 2: 3839, 0: 3395, 3: 2052}
+Train positionId 在 strikeNumber=3 distribution: {0: 13126}
+Train positionId 在 strikeNumber>=3 中 ==0 比例: 1.0

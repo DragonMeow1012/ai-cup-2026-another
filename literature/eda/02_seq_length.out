@@ -1,0 +1,114 @@
+Train rows with handId==0: 1123
+Train rows with strengthId==0: 2942
+Train rows with spinId==0: 2980
+Train rows with actionId==0: 5597
+Train rows with pointId==0: 15263
+Train rows with handId==0 & actionId==0: 1105
+
+Train 最後一拍 (by max strikeNumber) handId==0 比例: 0.0748916305435145
+Train 最後一拍 actionId==0 比例: 0.13644548182727576
+Train 最後一拍 pointId==0 比例: 0.9998666222074025
+Train 最後一拍 spinId==0 比例: 0.19873291097032345
+Train 最後一拍 strengthId==0 比例: 0.19606535511837278
+
+--- Rally length distribution ---
+Train rally length (raw row count):
+count    14995.000000
+mean         5.649016
+std          3.980543
+min          2.000000
+5%           2.000000
+10%          2.000000
+25%          3.000000
+50%          5.000000
+75%          7.000000
+90%         10.000000
+95%         13.000000
+99%         22.000000
+max         52.000000
+dtype: float64
+Test  rally length (raw row count):
+count    1845.000000
+mean        3.072087
+std         2.423830
+min         1.000000
+5%          1.000000
+10%         1.000000
+25%         1.000000
+50%         2.000000
+75%         4.000000
+90%         6.000000
+95%         7.000000
+99%        12.000000
+max        24.000000
+dtype: float64
+
+Train effective strikes (size-1):
+count    14995.000000
+mean         4.649016
+std          3.980543
+min          1.000000
+5%           1.000000
+10%          1.000000
+25%          2.000000
+50%          4.000000
+75%          6.000000
+90%          9.000000
+95%         12.000000
+99%         21.000000
+max         51.000000
+dtype: float64
+
+Train effective length histogram:
+  [ 0, 1):     0 ( 0.00%)
+  [ 1, 2):  1869 (12.46%)
+  [ 2, 3):  2585 (17.24%)
+  [ 3, 4):  3030 (20.21%)
+  [ 4, 5):  1933 (12.89%)
+  [ 5, 6):  1598 (10.66%)
+  [ 6, 8):  1767 (11.78%)
+  [ 8,10):   899 ( 6.00%)
+  [10,15):   894 ( 5.96%)
+  [15,20):   243 ( 1.62%)
+  [20,60):   177 ( 1.18%)
+Test length histogram:
+  [ 0, 1):     0 ( 0.00%)
+  [ 1, 2):   508 (27.53%)
+  [ 2, 3):   475 (25.75%)
+  [ 3, 4):   308 (16.69%)
+  [ 4, 5):   187 (10.14%)
+  [ 5, 6):   137 ( 7.43%)
+  [ 6, 8):   139 ( 7.53%)
+  [ 8,10):    43 ( 2.33%)
+  [10,15):    39 ( 2.11%)
+  [15,20):     8 ( 0.43%)
+  [20,60):     1 ( 0.05%)
+
+--- test 序列長度分布百分比 ---
+  test_len ==  1:  508 (27.53%)
+  test_len ==  2:  475 (25.75%)
+  test_len ==  3:  308 (16.69%)
+  test_len ==  4:  187 (10.14%)
+  test_len ==  5:  137 ( 7.43%)
+  test_len ==  6:   76 ( 4.12%)
+  test_len ==  7:   63 ( 3.41%)
+  test_len ==  8:   30 ( 1.63%)
+  test_len == 10:   14 ( 0.76%)
+  test_len == 15:    3 ( 0.16%)
+
+--- train effective 序列長度分布百分比 ---
+  train_eff ==  1: 1869 (12.46%)
+  train_eff ==  2: 2585 (17.24%)
+  train_eff ==  3: 3030 (20.21%)
+  train_eff ==  4: 1933 (12.89%)
+  train_eff ==  5: 1598 (10.66%)
+  train_eff ==  6:  974 ( 6.50%)
+  train_eff ==  7:  793 ( 5.29%)
+  train_eff ==  8:  520 ( 3.47%)
+  train_eff == 10:  287 ( 1.91%)
+  train_eff == 15:   65 ( 0.43%)
+
+Train effective mean=4.65, median=4.0, max=51
+Test           mean=3.07, median=2.0, max=24
+
+Saved: /mnt/wdc4tb/users/jamessu/_yokai_home/2026_AICUP/literature/eda/02_seq_length.json
