@@ -1,0 +1,51 @@
+seed: 42
+out_dir: experiments/exp03_bilstm_cascade
+
+data:
+  train_path: dataset/train.csv
+  test_path:  dataset/test_new.csv
+  val_size: 0.10
+  stratify_serve: true
+  batch_size: 128
+  num_workers: 2
+  maxlen: auto
+  subsample: 1.0
+  drop_end_marker: true
+
+model:
+  arch: stroke_bilstm
+  emb_dim: 20
+  player_emb_dim: 16
+  hidden: 192
+  num_layers: 2
+  dropout: 0.3
+  bidirectional: true
+  rally_pool: attn       # multi-head attention pooling (LazOof69 style)
+  use_cascade: true      # point head conditioned on action softmax
+  use_aux_fwd: false
+  token_head_hidden: 0
+  unused_action_idx: [15, 16, 17, 18]
+
+loss:
+  action:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.05}
+  point:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.05}
+  rally: {}
+  mtl: fixed
+  weights: [0.5, 0.5, 0.1]   # de-emphasise rally (AUC is largely a leakage artefact)
+
+optim:
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+  epochs: 40
+  warmup_ratio: 0.05
+  scheduler: cosine
+  clip: 1.0
+  amp: true
+
+wandb:
+  enabled: false

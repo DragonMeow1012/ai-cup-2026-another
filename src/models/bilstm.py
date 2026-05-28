@@ -81,6 +81,7 @@ class StrokeBiLSTM(nn.Module):
         use_aux_fwd: bool = False,    # auxiliary forward LSTM for next-stroke (no leakage)
         token_head_hidden: int = 0,
         max_len: int = 64,            # unused, kept for API symmetry
+        unused_action_idx: Optional[List[int]] = None,  # mask classes (e.g. serve types)
     ):
         super().__init__()
         self.embed = FeatureEmbed(vocab_sizes, player_vocab_sizes, emb_dim,
@@ -121,6 +122,13 @@ class StrokeBiLSTM(nn.Module):
                                     batch_first=True, bidirectional=False)
             self.aux_head_a = nn.Linear(hidden, n_action)
             self.aux_head_p = nn.Linear(hidden + n_action if use_cascade else hidden, n_point)
+        amask = torch.zeros(n_action)
+        if unused_action_idx:
+            for k in unused_action_idx:
+                if 0 <= k < n_action:
+                    amask[k] = -30.0  # softmax ≈ 0 without exploding label-smoothing
+                                        # contribution.
+        self.register_buffer("action_mask", amask)
 
     def _pool(self, h: torch.Tensor, L: torch.Tensor) -> torch.Tensor:
         mask_pad = torch.arange(h.size(1), device=h.device)[None, :] >= L[:, None]
@@ -146,7 +154,7 @@ class StrokeBiLSTM(nn.Module):
         out_packed, _ = self.lstm(packed)
         h, _ = nn.utils.rnn.pad_packed_sequence(out_packed, batch_first=True, total_length=x.size(1))
         h = self.norm(self.drop(h))
-        la = self.action_head(h)            # (B, T, Ca)
+        la = self.action_head(h) + self.action_mask  # (B, T, Ca)
         if self.use_cascade:
             a_soft = F.softmax(la, dim=-1)
             lp = self.point_head(torch.cat([h, a_soft], dim=-1))  # (B, T, Cp)
@@ -160,7 +168,7 @@ class StrokeBiLSTM(nn.Module):
             aux_out, _ = self.aux_lstm(aux_packed)
             aux_h, _ = nn.utils.rnn.pad_packed_sequence(
                 aux_out, batch_first=True, total_length=x.size(1))
-            la_aux = self.aux_head_a(aux_h)
+            la_aux = self.aux_head_a(aux_h) + self.action_mask
             if self.use_cascade:
                 a_soft_aux = F.softmax(la_aux, dim=-1)
                 lp_aux = self.aux_head_p(torch.cat([aux_h, a_soft_aux], dim=-1))
