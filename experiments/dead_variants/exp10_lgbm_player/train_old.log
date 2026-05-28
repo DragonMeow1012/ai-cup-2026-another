@@ -1,0 +1,2 @@
+/mnt/wdc4tb/users/jamessu/_yokai_home/2026_AICUP/src/features.py:126: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  df = df.groupby("rally_uid", as_index=False, sort=False).apply(lambda g: g.iloc[:-1])

@@ -116,7 +116,68 @@ def rally_features_at(g: pd.DataFrame, known_len: int) -> Dict[str, float]:
     return feats
 
 
-def build_train_table(train_df: pd.DataFrame, drop_end_marker: bool = True
+def compute_player_stats(train_df: pd.DataFrame, drop_end_marker: bool = True) -> Dict[str, Dict[int, np.ndarray]]:
+    """Per-player action/point distribution + win_rate, computed from train.
+    Vectorised: drops the per-rally end-marker using a boolean mask (no groupby+apply).
+    """
+    df = train_df.sort_values(["rally_uid", "strikeNumber"]).reset_index(drop=True)
+    if drop_end_marker:
+        max_sn = df.groupby("rally_uid")["strikeNumber"].transform("max")
+        df = df[df["strikeNumber"] < max_sn].reset_index(drop=True)
+    pids = df["gamePlayerId"].values
+    aids = df["actionId"].clip(0, 18).values
+    pids_u = np.unique(pids)
+    pts = df["pointId"].clip(0, 9).values
+    srv = df["serverGetPoint"].values.astype(np.float64)
+    action_dist = {}; point_dist = {}; win_rate = {}
+    global_a = np.bincount(aids, minlength=19).astype(np.float64)
+    global_a /= max(global_a.sum(), 1)
+    global_p = np.bincount(pts, minlength=10).astype(np.float64)
+    global_p /= max(global_p.sum(), 1)
+    # Pre-sort by gamePlayerId for fast slicing
+    order = np.argsort(pids, kind="stable")
+    pids_s = pids[order]; aids_s = aids[order]; pts_s = pts[order]; srv_s = srv[order]
+    starts = np.searchsorted(pids_s, pids_u, side="left")
+    ends = np.searchsorted(pids_s, pids_u, side="right")
+    for pid, s, e in zip(pids_u, starts, ends):
+        a = np.bincount(aids_s[s:e], minlength=19).astype(np.float64)
+        p = np.bincount(pts_s[s:e], minlength=10).astype(np.float64)
+        if a.sum() > 0:
+            a /= a.sum()
+        if p.sum() > 0:
+            p /= p.sum()
+        action_dist[int(pid)] = a
+        point_dist[int(pid)] = p
+        win_rate[int(pid)] = float(srv_s[s:e].mean())
+    return {"action": action_dist, "point": point_dist, "win_rate": win_rate,
+            "_global_action": global_a, "_global_point": global_p}
+
+
+def _player_lookup(pid: int, stats: Dict[str, np.ndarray], key: str) -> np.ndarray:
+    if key in ("action", "point"):
+        d = stats[key]
+        if int(pid) in d:
+            return d[int(pid)]
+        return stats[f"_global_{key}"]
+    if key == "win_rate":
+        return stats["win_rate"].get(int(pid), 0.55)
+    raise ValueError(key)
+
+
+def _flatten_player_dists(feats: Dict[str, float], pid: int, stats: Dict[str, np.ndarray],
+                          prefix: str):
+    a = _player_lookup(pid, stats, "action")
+    p = _player_lookup(pid, stats, "point")
+    wr = _player_lookup(pid, stats, "win_rate")
+    for i, v in enumerate(a):
+        feats[f"{prefix}_a{i}"] = float(v)
+    for i, v in enumerate(p):
+        feats[f"{prefix}_p{i}"] = float(v)
+    feats[f"{prefix}_wr"] = float(wr)
+
+
+def build_train_table(train_df: pd.DataFrame, drop_end_marker: bool = True,
+                      player_stats: Optional[Dict] = None,
                       ) -> Tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series]:
     """For each rally, emit one row per (rally_uid, k=1..L_eff-1).
     Returns (features, y_action, y_point, y_server).
@@ -131,6 +192,11 @@ def build_train_table(train_df: pd.DataFrame, drop_end_marker: bool = True
         for k in range(1, L):  # known_len = k, predicting stroke k+1 (index k)
             feats = rally_features_at(g, k)
             feats["rally_uid"] = uid
+            if player_stats is not None:
+                _flatten_player_dists(feats, int(feats["player_self_last"]),
+                                      player_stats, "ps")
+                _flatten_player_dists(feats, int(feats["player_other_last"]),
+                                      player_stats, "po")
             rows.append(feats)
             ya.append(int(g["actionId"].iloc[k]))
             yp.append(int(g["pointId"].iloc[k]))
@@ -139,7 +205,8 @@ def build_train_table(train_df: pd.DataFrame, drop_end_marker: bool = True
     return df, pd.Series(ya), pd.Series(yp), pd.Series(ys)
 
 
-def build_test_table(test_df: pd.DataFrame) -> Tuple[pd.DataFrame, np.ndarray]:
+def build_test_table(test_df: pd.DataFrame, player_stats: Optional[Dict] = None
+                     ) -> Tuple[pd.DataFrame, np.ndarray]:
     """Build test features: one row per rally, using the full visible history."""
     rows, uids = [], []
     for uid, g in test_df.sort_values(["rally_uid", "strikeNumber"]).groupby("rally_uid", sort=False):
@@ -147,5 +214,10 @@ def build_test_table(test_df: pd.DataFrame) -> Tuple[pd.DataFrame, np.ndarray]:
         L = len(g)
         feats = rally_features_at(g, L)
         feats["rally_uid"] = uid
+        if player_stats is not None:
+            _flatten_player_dists(feats, int(feats["player_self_last"]),
+                                  player_stats, "ps")
+            _flatten_player_dists(feats, int(feats["player_other_last"]),
+                                  player_stats, "po")
         rows.append(feats); uids.append(uid)
     return pd.DataFrame(rows), np.array(uids, dtype=np.int64)
