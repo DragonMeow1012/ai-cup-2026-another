@@ -25,7 +25,8 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader
 
 from .data import (DEFAULT_FEATURES, PLAYER_FEATURES, FeatureSpec, RallyDataset,
-                   build_test_rallies, build_training_pairs, load_csvs)
+                   build_test_rallies, build_training_pairs, compute_length_distribution,
+                   load_csvs)
 from .evaluate import auc_safe, final_score, macro_f1_safe, threshold_optimize_per_class
 from .losses import (FocalCE, LogitAdjustedCE, PolyLoss, SoftMacroF1Loss,
                      UncertaintyMTL, class_balanced_weights, inv_freq_weights)
@@ -166,6 +167,9 @@ def make_loaders(cfg, train_df, spec, seed):
         train_df, spec,
         drop_end_marker=cfg["data"].get("drop_end_marker", True),
     )
+    # Decouple the train/val split seed from the trainer seed so that multi-seed
+    # ensembles can be honestly evaluated on a single shared val set.
+    split_seed = cfg["data"].get("val_split_seed", 42)
     if cfg["data"].get("maxlen", "auto") == "auto":
         maxlen = int(max(8, np.percentile(L, 99)))
     else:
@@ -174,10 +178,18 @@ def make_loaders(cfg, train_df, spec, seed):
     idx = np.arange(len(rallies))
     strat = (yR > 0.5).astype(int) if cfg["data"].get("stratify_serve", True) else None
     tr_idx, va_idx = train_test_split(idx, test_size=cfg["data"].get("val_size", 0.10),
-                                      random_state=seed, stratify=strat)
+                                      random_state=split_seed, stratify=strat)
     tr_rallies = [rallies[i] for i in tr_idx]
     va_rallies = [rallies[i] for i in va_idx]
-    ds_tr = RallyDataset(tr_rallies, yR[tr_idx], L[tr_idx], maxlen, has_label=True)
+    length_aug_prob = float(cfg["data"].get("length_aug_prob", 0.0))
+    length_dist = None
+    if length_aug_prob > 0:
+        length_dist = compute_length_distribution(cfg["data"]["test_path"], max_len=maxlen)
+        print(f"[length-aug] p={length_aug_prob} test-dist preview: "
+              f"{[(k+1, float(p)) for k, p in enumerate(length_dist[:6])]}")
+    ds_tr = RallyDataset(tr_rallies, yR[tr_idx], L[tr_idx], maxlen, has_label=True,
+                         length_dist=length_dist, length_aug_prob=length_aug_prob,
+                         length_aug_rng_seed=seed)
     ds_va = RallyDataset(va_rallies, yR[va_idx], L[va_idx], maxlen, has_label=True)
     bs = cfg["data"].get("batch_size", 128)
     nw = cfg["data"].get("num_workers", 2)

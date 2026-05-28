@@ -1,0 +1,20 @@
+{
+  "soup_ids": [
+    2
+  ],
+  "Final_tuned": 0.48386057957199513,
+  "per_ckpt": [
+    {
+      "path": "experiments/exp02_endmarker_actionmask/best.pt",
+      "Final_tuned": 0.48222346246375625
+    },
+    {
+      "path": "experiments/exp06_seed1337/best.pt",
+      "Final_tuned": 0.4670041719765943
+    },
+    {
+      "path": "experiments/exp06_seed7/best.pt",
+      "Final_tuned": 0.48386057957199513
+    }
+  ]
+}

@@ -25,6 +25,7 @@ from .data import (DEFAULT_FEATURES, PLAYER_FEATURES, FeatureSpec, RallyDataset,
                    build_training_pairs, load_csvs)
 from .evaluate import auc_safe, final_score, macro_f1_safe, threshold_optimize_per_class
 from .infer import build_arch, reload_spec
+from .postproc import RECEIVE_ACTION_IDS, apply_k1_mask
 from .utils import pick_gpu, set_seed
 
 
@@ -35,6 +36,10 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--val_size", type=float, default=0.10)
     ap.add_argument("--tag", default="reeval")
+    ap.add_argument("--apply_k1_mask", action="store_true",
+                    help="apply EDA H.3 receive-action mask on rallies with L=1")
+    ap.add_argument("--apply_zero_mask", action="store_true",
+                    help="zero out actionId=0 (4 samples in next-stroke labels)")
     args = ap.parse_args()
     set_seed(args.seed)
 
@@ -102,6 +107,20 @@ def main():
     yR = np.concatenate(all_yR); yRp = np.concatenate(all_yRp)
     last_yA = np.asarray(last_yA); last_yAprob = np.asarray(last_yAprob)
     last_yP = np.asarray(last_yP); last_yPprob = np.asarray(last_yPprob)
+
+    # Track last-position input lengths so we can apply the k=1 mask.
+    # In the val set, position L-1 has input length = L. So a sample with L=1 is the
+    # "k=1" case (only serve visible, predict receive).
+    L_per_sample = np.array([L for L in L_va for _ in range(1)], dtype=np.int64)
+    # Actually we want a parallel array to `last_yAprob`: per-rally L. Compute it.
+    last_L = L_va.astype(np.int64)
+
+    if args.apply_k1_mask or args.apply_zero_mask:
+        last_yAprob = apply_k1_mask(last_yAprob, last_L[:len(last_yAprob)],
+                                    spec.action_classes,
+                                    mask_zero=args.apply_zero_mask)
+        print(f"[postproc] applied k=1 mask "
+              f"({(last_L==1).sum()} rallies in val), zero_mask={args.apply_zero_mask}")
 
     saved_biases = {}
 

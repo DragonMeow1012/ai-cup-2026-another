@@ -20,6 +20,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+
+def compute_length_distribution(test_csv_path: str, max_len: int = 64) -> np.ndarray:
+    """Empirical (probability) distribution of test rally *input* lengths in [1, max_len]."""
+    import pandas as pd
+    te = pd.read_csv(test_csv_path)
+    L = te.groupby("rally_uid").size().values.astype(np.int64)
+    L = np.clip(L, 1, max_len)
+    hist = np.bincount(L, minlength=max_len + 1)[1:max_len + 1].astype(np.float64)
+    s = hist.sum()
+    return hist / s if s > 0 else hist
+
 import numpy as np
 import pandas as pd
 import torch
@@ -117,6 +128,7 @@ def build_training_pairs(
     spec: FeatureSpec,
     min_len: int = 2,
     drop_end_marker: bool = True,
+    return_uids: bool = False,
 ) -> Tuple[List[Dict[str, np.ndarray]], np.ndarray, np.ndarray]:
     """Yield per-rally (X, yA, yP, yR, L) lists.
     X[t] = stroke t features; yA[t]/yP[t] = action/point of stroke t+1.
@@ -125,11 +137,16 @@ def build_training_pairs(
     sentinel row at the bottom of each rally (pointId=0 99.99%, actionId=0 13.6%).
     The official baseline and our exp01 fed it as a next-stroke label, polluting ~18%
     of training labels. Setting this flag drops that row before building pairs.
+
+    `return_uids`: if True, also return a parallel array of `rally_uid`s so callers
+    can align splits across heterogeneous models (e.g. the per-head ensemble that
+    pairs Transformer val rows with LightGBM val rows by rally_uid).
     """
     rallies: List[Dict[str, np.ndarray]] = []
     yR_list: List[int] = []
     L_list: List[int] = []
-    for _, g in train_df.groupby("rally_uid", sort=False):
+    uid_list: List[int] = []
+    for uid, g in train_df.groupby("rally_uid", sort=False):
         g = g.sort_values("strikeNumber")
         srv = int(g["serverGetPoint"].iloc[0])
         if drop_end_marker:
@@ -144,7 +161,12 @@ def build_training_pairs(
         rallies.append({"feat": feat, "player": player, "yA": yA, "yP": yP})
         yR_list.append(srv)
         L_list.append(int(len(feat)))
-    return rallies, np.array(yR_list, dtype=np.float32), np.array(L_list, dtype=np.int64)
+        uid_list.append(int(uid))
+    out = (rallies, np.array(yR_list, dtype=np.float32),
+           np.array(L_list, dtype=np.int64))
+    if return_uids:
+        out = out + (np.array(uid_list, dtype=np.int64),)
+    return out
 
 
 def build_test_rallies(
@@ -181,9 +203,22 @@ def pad1d(a: np.ndarray, maxlen: int, pad_val=IGN) -> np.ndarray:
 
 
 class RallyDataset(Dataset):
-    def __init__(self, rallies, yR, L, maxlen, has_label=True):
+    def __init__(self, rallies, yR, L, maxlen, has_label=True,
+                 length_dist: Optional[np.ndarray] = None,
+                 length_aug_prob: float = 0.0,
+                 length_aug_rng_seed: int = 0):
+        """`length_dist`, when given, is a normalised probability vector over input
+        lengths {1, 2, ...}. With probability `length_aug_prob` per sample, we sample
+        a target input length k from this distribution (clipped to <= current L),
+        truncate the input to length k, set L=k, and mask the labels at positions
+        >=k to ignore.  This trains the model to match the *test* length distribution
+        rather than the train one (train mean 4.65, test mean 3.07).
+        """
         self.maxlen = maxlen
         self.has_label = has_label
+        self.length_dist = length_dist
+        self.length_aug_prob = length_aug_prob
+        self._rng = np.random.default_rng(length_aug_rng_seed)
         F = rallies[0]["feat"].shape[1]
         P = rallies[0]["player"].shape[1]
         N = len(rallies)
@@ -206,14 +241,38 @@ class RallyDataset(Dataset):
         return self.feat.shape[0]
 
     def __getitem__(self, i):
+        L_i = int(self.L[i])
+        feat = self.feat[i]; player = self.player[i]
+        if (self.length_dist is not None and self.length_aug_prob > 0
+                and self._rng.random() < self.length_aug_prob and L_i > 1):
+            # Truncate input length to k ~ length_dist clipped to [1, L_i].
+            max_k = min(len(self.length_dist), L_i)
+            p = self.length_dist[:max_k].copy()
+            s = p.sum()
+            if s > 0:
+                p = p / s
+                k = int(self._rng.choice(max_k, p=p)) + 1  # 1..max_k
+            else:
+                k = L_i
+            if k < L_i:
+                feat = feat.copy(); feat[k:] = 0
+                player = player.copy(); player[k:] = 0
+                L_i = k
         item = {
-            "feat": torch.from_numpy(self.feat[i]).long(),
-            "player": torch.from_numpy(self.player[i]).long(),
-            "L": torch.tensor(self.L[i], dtype=torch.long),
+            "feat": torch.from_numpy(feat).long(),
+            "player": torch.from_numpy(player).long(),
+            "L": torch.tensor(L_i, dtype=torch.long),
         }
         if self.has_label:
-            item["yA"] = torch.from_numpy(self.yA[i]).long()
-            item["yP"] = torch.from_numpy(self.yP[i]).long()
+            yA = self.yA[i].copy() if (self.length_dist is not None
+                                       and self.length_aug_prob > 0) else self.yA[i]
+            yP = self.yP[i].copy() if (self.length_dist is not None
+                                       and self.length_aug_prob > 0) else self.yP[i]
+            yA = np.array(yA, dtype=np.int64)
+            yP = np.array(yP, dtype=np.int64)
+            yA[L_i:] = IGN; yP[L_i:] = IGN
+            item["yA"] = torch.from_numpy(yA).long()
+            item["yP"] = torch.from_numpy(yP).long()
             item["yR"] = torch.tensor(self.yR[i], dtype=torch.float32)
         return item
 
