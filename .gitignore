@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# IDE / Claude Code 本地狀態
+.claude/
+
+# 訓練輸出（除了被當 milestone 釘住的 submission.csv 外，其他預測檔不進 repo）
+submission_*.csv
+*.ckpt
+*.pt
+*.pth
+runs/
+wandb/
+outputs/
+logs/
