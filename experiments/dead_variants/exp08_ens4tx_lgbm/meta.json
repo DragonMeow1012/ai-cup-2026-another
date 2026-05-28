@@ -1,0 +1,36 @@
+{
+  "w_action": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "w_point": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "w_rally": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.0
+  ],
+  "k1_mask": true,
+  "zero_mask": true,
+  "val_F1a_tuned": 0.5164561895294784,
+  "val_F1p_tuned": 0.2264909486953753,
+  "val_AUC": 0.99586903517938,
+  "val_Final_tuned": 0.4963526623258175,
+  "sources": [
+    "experiments/exp02_endmarker_actionmask/best.pt",
+    "experiments/exp06_seed7/best.pt",
+    "experiments/exp06_seed31/best.pt",
+    "experiments/exp06_seed11/best.pt",
+    "experiments/exp05d_lgbm_eligible_split"
+  ]
+}
