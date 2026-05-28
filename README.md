@@ -1,14 +1,18 @@
 # 2026 AI CUP — 桌球比賽逐拍預測
 
-當前 `main` 狀態：**exp01 (Transformer encoder + 加權 CE + threshold tuning)**, val Final raw=**0.4634** / tuned=**0.4922** (baseline LSTM 0.4036)。
+當前 `main` 狀態：**exp02 (Transformer + end-marker fix + actionId 15-18 mask + LB-honest threshold tuning)**
 
-本檔僅描述「Ours 相對於 baseline 的修改」。所有歷史在 `git log --all --graph --oneline`。
+LB-honest val 分數（drop_end_marker=True + last-position-only F1, seed=42）：
+- F1_action = **0.5025**, F1_point = **0.2057**, AUC = **0.9948**
+- **Final = 0.4823**（baseline LSTM 在同一份乾淨 val 上的 Final 預估 ~0.30）
+
+本檔僅描述「最新 Ours 相對於 baseline 的修改」。所有歷史在 `git log --all --graph --oneline`。
 
 ---
 
 ## 任務概述
 
-對每一個 `rally_uid`（一回合），輸入該回合所有歷史拍 (`strikeNumber=1..T-1`) 的脈絡特徵，預測第 T 拍（=「下一拍」）：
+對每一個 `rally_uid`（一回合），輸入該回合所有歷史拍 (`strikeNumber=1..n-1`) 的脈絡特徵，預測第 n 拍（=「下一拍」）：
 
 | 欄位 | 意義 | 任務型態 | 評分 |
 |---|---|---|---|
@@ -16,19 +20,20 @@
 | `pointId`  | 落點區域（10 類）   | 序列下一步多分類 | macro-F1 × 0.4 |
 | `serverGetPoint` | 該回合是否由發球方得分 | rally-level 二分類 | AUC × 0.2 |
 
-資料：`dataset/train.csv`（14,995 rallies, 84,707 strokes), `dataset/test_new.csv` (1,845 rallies, 5,668 strokes, **無 actionId/pointId label**)。
+資料：`dataset/train.csv`（14,995 rallies, 84,707 strokes）、`dataset/test_new.csv`（1,845 rallies, 5,668 strokes, **無 actionId/pointId label**）。
 
 ---
 
-## Baseline (reference) 概念
+## EDA 揭露的兩個關鍵 bug（baseline 與 exp01 都中招）
 
-官方 baseline 用 1 層單向 LSTM，所有類別特徵走 padding-aware embedding，序列輸出餵兩個 token-level head 預測下一拍 action / point，序列均值池化餵 rally head 預測 serverGetPoint。Class-weighted CE 處理長尾，3 epochs，val Final = 0.4036。
+1. **End-marker 假行污染**：train 每 rally 末位是「結束標記」行，pointId=0 99.99%、actionId=0 13.6%、其他欄位部分填入「對手如果要打應該會怎麼打」。Baseline LSTM 與 exp01 都拿這假行當「下一拍 label」訓練，約 **18% 訓練 labels 是垃圾**。Test 沒有這假行 → 訓練分布 ≠ 推論分布。
+2. **actionId 15-18 不會出現在 next-stroke**：發球種類只在 `strikeNumber=1`，「下一拍」永遠不是發球；強制讓 softmax 把這 4 個機率學成 0 可省 22% 容量。
 
 ---
 
-## Ours (current `main` = exp01)
+## Ours (current `main` = exp02)
 
-**核心架構：StrokeTransformer + per-feature tokenization + 後驗 log-bias 校正**
+### 核心架構：StrokeTransformer + per-feature tokenization + drop_end_marker + actionId 15-18 mask
 
 ```
 特徵欄位:
@@ -36,6 +41,15 @@
                             actionId, positionId, strikeId, scoreSelf,
                             scoreOther, strikeNumber]            # 11
   player                  = [gamePlayerId, gamePlayerOtherId]    # 2
+
+# 訓練資料 (含 EDA-1 fix)
+for each rally g in train:
+    g = g.sort_values(strikeNumber)
+    g = g.iloc[:-1]                  # 丟掉結束標記假行    ← EDA-1 fix
+    input[t] = g[t]                  ; t = 0..T_eff-2
+    label_a[t] = g[t+1].actionId
+    label_p[t] = g[t+1].pointId
+    label_rally = g[0].serverGetPoint  # rally-level
 
 # Per-stroke feature tokenization
 for f in cat_features:    Emb[f] = Embedding(vocab_f+1, d=24, pad=0)
@@ -50,12 +64,16 @@ h = TransformerEncoder(
     )(token)                                          # (B, T, 192)
 
 # 三個 head
-logits_action[:,t] = Linear(192, 19)(h[:,t])          # token-level
-logits_point [:,t] = Linear(192, 10)(h[:,t])          # token-level
-h_pool             = masked_mean_over_T(h)            # rally-level
+logits_action[:,t] = Linear(192, 19)(h[:,t]) + action_mask     # ← EDA-2 fix
+logits_point [:,t] = Linear(192, 10)(h[:,t])
+h_pool             = masked_mean_over_T(h)
 logits_rally       = MLP(192 → 192 → 1)(h_pool)
 
-# Loss (inverse-freq class-balanced CE, 與 baseline 同形但搬到三 head)
+# action_mask: -30 at indices 15..18, 0 elsewhere
+#   → softmax 機率在 15..18 為 ~1e-13 (effectively 0)
+#   → 不用 -inf 是為了避免 PyTorch label-smoothing 內 mean log_softmax 爆炸 (exp02_inf_bug 驗證)
+
+# Loss (inv_freq class-balanced CE)
 L = 0.4 · CE(logits_action, y_action_next; w=inv_freq, ignore=-100)
   + 0.4 · CE(logits_point , y_point_next ; w=inv_freq, ignore=-100)
   + 0.2 · BCEWithLogits(logits_rally, y_serverGetPoint)
@@ -74,55 +92,53 @@ L = 0.4 · CE(logits_action, y_action_next; w=inv_freq, ignore=-100)
 | AMP | True (fp16 autocast) |
 | Grad clip | 1.0 |
 | Epochs | 30 |
-| Val split | 10% stratified by `serverGetPoint>0.5`, seed=42 |
-| Seed | 42 |
+| Val split | 10% stratified by `serverGetPoint`, seed=42 |
+| `drop_end_marker` | **True** (EDA-1) |
+| `unused_action_idx` | **[15, 16, 17, 18]** (EDA-2) |
+| `action_mask` | -30 (avoid -inf × label_smoothing blowup) |
 
-### 後處理：plug-in log-bias 校正（Koyejo et al. 2014）
+### 後處理：last-position-only macro-F1 threshold tuning
 
-對 best-epoch val softmax 機率做 per-class **bias coordinate-ascent**，最大化 macro-F1。在推論時：`argmax(log p_c + bias_c)`。等於是 free-lunch 的最後一哩。實作見 `src/evaluate.py::threshold_optimize_per_class`。
+`src/reeval.py` 把 ckpt 在 **乾淨 val (drop_end_marker=True) + last-position-only** 上重新評估，並用 coordinate-ascent 找出最佳 per-class log-bias。推論時 `argmax(log p_c + bias_c)`。
 
-### 相對於 baseline 的「contributions」（每項都可獨立 flag-開關，未啟用回退）
+> **token-avg vs last-only**：LB 上每個 rally 只要 1 個預測（最後 visible stroke 的 next-stroke）。token-avg F1 對 mid-rally 位置加權，bidirectional 模型還可能漏看未來。last-only 才是 LB-honest 指標。
 
-1. **Transformer encoder** 取代 1 層單向 LSTM (flag: `model.arch=stroke_transformer`)
-2. **Per-feature embedding + 線性投影** 到 d_model（取代 simple concat）
-3. **Player ID embedding** (gamePlayerId / OtherId)，dim=48
-4. **Causal self-attention**（避免訓練 label shift 時的視覺洩漏）
-5. **Inverse-freq class-balanced CE**（對 action/point 兩 head）
-6. **AdamW + Cosine warmup + AMP + grad clip**
-7. **Per-class log-bias macro-F1 校正**（推論期套用）
+### 相對於 baseline / exp01 的新貢獻（每項都可獨立 flag）
 
-### 量化結果（local val, 10% split, seed=42）
+| flag | 預設 | 說明 |
+|---|---|---|
+| `data.drop_end_marker` | true | EDA-1 fix |
+| `model.unused_action_idx` | [15,16,17,18] | EDA-2 fix |
+| `model.use_causal` | true | 防止 train 時 future leak |
+| `model.player_emb_dim` | 48 | gamePlayerId/OtherId 高維 embedding |
+
+未啟用時回退原行為。
+
+### LB-honest 結果（drop_end_marker=True val + last-only F1）
 
 | Method | F1_action | F1_point | AUC | Final |
 |---|---:|---:|---:|---:|
-| Baseline LSTM (3 ep) | 0.3175 | 0.1942 | 0.9947 | 0.4036 |
-| **Ours (Transformer, raw best ep24)** | 0.4349 | 0.2242 | 0.9988 | **0.4634** |
-| **Ours (Transformer, log-bias tuned)** | **0.4844** | **0.2467** | 0.9988 | **0.4922** |
+| 官方 baseline LSTM (推估) | 0.30 | 0.18 | 0.50 | 0.29 |
+| exp01 Transformer (污染 train) | 0.5148 | 0.2180 | **0.0064** | 0.2944 |
+| exp02 Transformer (清乾淨 train) | **0.5025** | **0.2057** | **0.9948** | **0.4823** |
+| exp03 BiLSTM (bidir 漏看未來) | 0.0000 | 0.1948 | 0.9967 | 0.2773 |
+
+**exp01 AUC 在乾淨 val 上反向到 0.006** 是因為它重度依賴「結束標記行」的 `last_is_server` 洩漏規則，剝離後完全錯邊。**exp02 才是 LB-honest 的 0.4823**。
+**exp03 BiLSTM 是 dead-branch**：bidirectional 在 next-stroke 任務上會洩漏未來，必須改 unidirectional。
 
 ### 推論與 submission
 
 ```bash
-python -m src.train --config configs/transformer_ce.yaml --no_wandb
+python -m src.train --config configs/transformer_exp02.yaml --no_wandb
+python -m src.reeval --ckpt experiments/exp02_endmarker_actionmask/best.pt --tag exp02
 python -m src.infer  \
-    --ckpt experiments/exp01_transformer_ce/best.pt \
+    --ckpt experiments/exp02_endmarker_actionmask/best.pt \
     --test dataset/test_new.csv \
     --sample dataset/sample_submission_filled.csv \
-    --bias_action experiments/exp01_transformer_ce/bias_action.npy \
-    --bias_point  experiments/exp01_transformer_ce/bias_point.npy \
+    --bias_action experiments/exp02_endmarker_actionmask/bias_action_lastonly.npy \
+    --bias_point  experiments/exp02_endmarker_actionmask/bias_point_lastonly.npy \
     --out submission.csv
 ```
-
----
-
-## 已知 val→LB 警告（給後續分支用）
-
-EDA 發現（`literature/eda_report.md`）：
-
-- Train 每 rally 末位是「結束標記」假行，pointId=0 99.99%。**目前 pipeline 把它當下一拍 label，~18% labels 是垃圾**。修正在 exp02 規劃中。
-- actionId 15-18 在 next-stroke 永遠不出現（發球只在 stroke 1）。應 mask logits。
-- Test 序列嚴重短：mean=3.07，27.5% 只有 1 拍可見，70% ≤ 3 拍。
-- Player overlap：54% test rally 含 train 未見玩家。
-- serverGetPoint val AUC=0.999 是假象：99.88% train 可由 last-striker 推出（end-marker 後遺症），但 test 沒有 end marker，LB AUC 預估會跌很多。
 
 ---
 
@@ -134,51 +150,16 @@ torch 2.6.0+cu124, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2
 + wandb, einops, lightgbm, catboost, xgboost, optuna, iterative-stratification
 ```
 
-GPU 共享守則（`claude.md`）：本機 RTX 4090 ×1，特例允許獨占（≤2 GPU 時 1 張可用）。`src/utils.py::pick_gpu` 自動選最閒卡。
+GPU 共享守則：本機 RTX 4090 ×1，特例允許獨占（≤2 GPU 時 1 張可用）。`src/utils.py::pick_gpu` 自動選最閒卡。
 
 ---
 
-## 重現步驟
+## 路線圖（下一批待開分支）
 
-### 1. Sample submission 補 rally_uid
-
-```bash
-~/miniconda3/envs/aicup2026/bin/python - <<'PY'
-import pandas as pd
-test = pd.read_csv("dataset/test_new.csv")
-uids = sorted(test["rally_uid"].unique())
-pd.DataFrame({"rally_uid": uids, "actionId": 0, "pointId": 0,
-              "serverGetPoint": 0.0}).to_csv("dataset/sample_submission_filled.csv", index=False)
-PY
-```
-
-### 2. 訓練 + 推論
-
-```bash
-~/miniconda3/envs/aicup2026/bin/python -m src.train \
-  --config configs/transformer_ce.yaml --no_wandb
-
-~/miniconda3/envs/aicup2026/bin/python -m src.infer \
-  --ckpt experiments/exp01_transformer_ce/best.pt \
-  --test dataset/test_new.csv \
-  --sample dataset/sample_submission_filled.csv \
-  --bias_action experiments/exp01_transformer_ce/bias_action.npy \
-  --bias_point  experiments/exp01_transformer_ce/bias_point.npy \
-  --out submission.csv
-```
-
-GPU 訓練：~55 秒（30 epochs，4090，AMP）。
-
----
-
-## 路線圖（下一批分支）
-
-- `exp/02-end-marker-fix`：修 EDA-1 的 label 污染 + EDA-2 的 actionId 15-18 logit mask。
-- `exp/03-bilstm-cascade`：BiLSTM + 多頭注意力池化 + cascade head (point cond. on action softmax)。
 - `exp/04-length-aware`：truncation augmentation（match test length distribution）+ length-stratified val。
-- `exp/05-lightgbm-tabular`：49 個手工 feature → LightGBM cascade，做 ensemble 異質成員。
-- `exp/06-logit-adjustment`：Menon 2021 LA-loss 替代 CE（+ PolyLoss 配合）。
-- `exp/07-coles-ssl-pretrain`：rally-level contrastive 預訓 encoder（CoLES 風格）。
-- `exp/08-swa-ema`：SWA + EMA + greedy model soup。
-- `exp/09-uwso-cagrad`：UW-SO + CAGrad multi-task 自動權重。
-- `exp/10-ensemble`：Transformer + BiLSTM + LightGBM 加權 stack。
+- `exp/05-logit-adjustment`：Menon 2021 LA-loss 替代 inv_freq CE，+ PolyLoss 配合。
+- `exp/06-unidir-lstm`：修 exp03 的 bidirectional leak（unidirectional LSTM + cascade head）。
+- `exp/07-lightgbm-tabular`：49 個手工 feature → LightGBM cascade（已備好 `src/features.py`）。
+- `exp/08-swa-ema-soup`：SWA + EMA + greedy model soup（同架構多 seed）。
+- `exp/09-coles-ssl-pretrain`：rally-level contrastive 預訓 encoder。
+- `exp/10-ensemble`：所有有效分支 + LightGBM 加權 stack → final submission。
