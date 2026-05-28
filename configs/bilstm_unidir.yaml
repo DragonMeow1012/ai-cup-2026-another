@@ -1,0 +1,51 @@
+seed: 42
+out_dir: experiments/exp09_bilstm_unidir
+
+data:
+  train_path: dataset/train.csv
+  test_path:  dataset/test_new.csv
+  val_size: 0.10
+  stratify_serve: true
+  batch_size: 128
+  num_workers: 2
+  maxlen: auto
+  subsample: 1.0
+  drop_end_marker: true
+
+model:
+  arch: stroke_bilstm
+  emb_dim: 24
+  player_emb_dim: 48
+  hidden: 192
+  num_layers: 2
+  dropout: 0.3
+  bidirectional: false        # ← key fix vs exp03
+  rally_pool: last
+  use_cascade: true
+  use_aux_fwd: false
+  token_head_hidden: 0
+  unused_action_idx: [15, 16, 17, 18]
+
+loss:
+  action:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.0}
+  point:
+    name: ce
+    kwargs: {balanced: true, label_smoothing: 0.0}
+  rally: {}
+  mtl: fixed
+  weights: [0.4, 0.4, 0.2]
+
+optim:
+  lr: 3.0e-4
+  weight_decay: 0.05
+  betas: [0.9, 0.95]
+  epochs: 40
+  warmup_ratio: 0.05
+  scheduler: cosine
+  clip: 1.0
+  amp: true
+
+wandb:
+  enabled: false

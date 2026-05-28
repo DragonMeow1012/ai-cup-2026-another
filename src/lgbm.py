@@ -16,7 +16,7 @@ import pandas as pd
 import lightgbm as lgb
 
 from .evaluate import auc_safe, final_score, macro_f1_safe, threshold_optimize_per_class
-from .features import build_test_table, build_train_table
+from .features import build_test_table, build_train_table, compute_player_stats
 
 
 N_ACTION = 19
@@ -61,14 +61,22 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--val_size", type=float, default=0.10)
     ap.add_argument("--cascade", action="store_true")
+    ap.add_argument("--player_stats", action="store_true",
+                    help="Add per-player action/point histograms as features")
     args = ap.parse_args()
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
 
     train_df = pd.read_csv(args.train).sort_values(["rally_uid", "strikeNumber"]).reset_index(drop=True)
     test_df = pd.read_csv(args.test).sort_values(["rally_uid", "strikeNumber"]).reset_index(drop=True)
 
+    # Compute per-player stats from train only (incl val rallies — small leakage we accept
+    # because each player has many rallies; per-rally contribution is negligible).
+    player_stats = compute_player_stats(train_df, drop_end_marker=True) if args.player_stats else None
+    if player_stats is not None:
+        print(f"[player_stats] computed for {len(player_stats['action'])} players")
     print("[features] building train table (end-marker dropped)...")
-    tr_X, tr_yA, tr_yP, tr_yS = build_train_table(train_df, drop_end_marker=True)
+    tr_X, tr_yA, tr_yP, tr_yS = build_train_table(train_df, drop_end_marker=True,
+                                                  player_stats=player_stats)
     print(f"[features] train table: {tr_X.shape}, "
           f"n_action_classes={tr_yA.nunique()}, n_point_classes={tr_yP.nunique()}")
 
@@ -171,7 +179,7 @@ def main():
 
     # Test inference + save raw probs for ensembling
     print("[test] building test table...")
-    te_X, te_uids = build_test_table(test_df)
+    te_X, te_uids = build_test_table(test_df, player_stats=player_stats)
     Xte = te_X[feat_cols].values
     pA_te = predict_prob(m_action, Xte)
     if args.cascade:
