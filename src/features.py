@@ -90,6 +90,25 @@ def make_features(arr, k):
         f[f"cnt_a{a}"] = int((a_pre == a).sum())
     for p in [9, 8, 7, 5]:
         f[f"cnt_p{p}"] = int((p_pre == p).sum())
+
+    # --- 交互特徵(GBDT 吃 categorical 組合;領域知識:球種×旋轉、落點×手、strikeId×球種)---
+    la, lp, lsp, lst, lsk, lh = (int(arr["actionId"][i]), int(arr["pointId"][i]),
+                                 int(arr["spinId"][i]), int(arr["strengthId"][i]),
+                                 int(arr["strikeId"][i]), int(arr["handId"][i]))
+    f["x_action_spin"] = la * 10 + lsp          # 球種×旋轉
+    f["x_action_strike"] = la * 10 + lsk        # 球種×板位(發/接/第三板)
+    f["x_point_hand"] = lp * 10 + lh            # 落點×持拍手(官方:落點編碼依左右手)
+    f["x_point_nexthand"] = lp * 10 + f["next_striker_hand"]  # 落點×下一拍擊球者手
+    f["x_action_point"] = la * 10 + lp          # 當前球種×落點
+    f["x_strike_spin"] = lsk * 10 + lsp
+    # lag-1 transition bigram
+    j = i - 1
+    if j >= 0:
+        f["x_bigram_action"] = int(arr["actionId"][j]) * 19 + la
+        f["x_bigram_point"] = int(arr["pointId"][j]) * 10 + lp
+    else:
+        f["x_bigram_action"] = -1
+        f["x_bigram_point"] = -1
     return f
 
 

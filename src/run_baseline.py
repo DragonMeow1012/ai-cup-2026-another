@@ -137,7 +137,8 @@ def run_fold(train_df, eval_set, epochs=3, batch=64, lr=1e-3, device="cuda", see
 
     # ---- 在 eval prefix 上推論(每 rally 取最後位置 = 預測下一拍)----
     model.eval()
-    pa, pp, ss = [], [], []
+    pa, pp, ss, paP, ppP = [], [], [], [], []
+    sm = nn.Softmax(dim=-1)
     with torch.no_grad():
         for prefix in eval_set["prefixes"]:
             Xg = encode(prefix)
@@ -150,7 +151,10 @@ def run_fold(train_df, eval_set, epochs=3, batch=64, lr=1e-3, device="cuda", see
             pa.append(int(act_classes[int(la[0, last].argmax())]))
             pp.append(int(pt_classes[int(lp[0, last].argmax())]))
             ss.append(float(torch.sigmoid(lr_).item()))
-    return np.array(pa), np.array(pp), np.array(ss)
+            paP.append(sm(la[0, last]).cpu().numpy())
+            ppP.append(sm(lp[0, last]).cpu().numpy())
+    return (np.array(pa), np.array(pp), np.array(ss),
+            np.array(paP), np.array(ppP), act_classes, pt_classes)
 
 
 def main():
@@ -185,7 +189,7 @@ def main():
         holdout_full = tr_raw[tr_raw["match"].isin(ho_m)]        # 評估用完整 rally(含結束拍)
         eval_set = H.build_eval_set(holdout_full, ks, probs, seed=args.seed + fi,
                                     include_terminal_target=incl_term)
-        pa, pp, ss = run_fold(train_df, eval_set, epochs=args.epochs, device=device, seed=args.seed)
+        pa, pp, ss, _, _, _, _ = run_fold(train_df, eval_set, epochs=args.epochs, device=device, seed=args.seed)
         m = H.official_metric(eval_set["y_action"], pa, eval_set["y_point"], pp,
                               eval_set["y_sgp"], ss)
         results.append(m)
