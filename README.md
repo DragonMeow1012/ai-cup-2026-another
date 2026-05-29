@@ -1,142 +1,119 @@
-# 2026 AI CUP — 桌球比賽逐拍預測
+# 2026 AI CUP — 桌球逐拍預測
 
-當前 `main` 狀態：**Baseline 重現完成、線上提交格式通過驗證**（尚未開始 Ours 變體）。本 README 描述 baseline 重現所需的最小資訊；當第一個 Ours 分支併回時，此檔會被改寫為「相對於 baseline，最新 Ours 的修改」。
+當前工作分支 `exp/13-honest-eval`:**重置回 v0-baseline,建立「可信本地評估(honest eval)」作為一切優化的地基。**
 
----
-
-## 任務概述
-
-對每一個 `rally_uid`（一回合），輸入該回合所有歷史拍 (`strikeNumber=1..T`) 的脈絡特徵，預測：
-
-| 欄位 | 意義 | 任務型態 |
-|---|---|---|
-| `actionId` | 下一拍動作類別（19 類） | 序列下一步多分類 |
-| `pointId`  | 下一拍落點區域（10 類） | 序列下一步多分類 |
-| `serverGetPoint` | 該回合是否由發球方得分 | rally-level 二分類 |
-
-評分：`Final = 0.4·F1_action + 0.4·F1_point + 0.2·AUC_serverGetPoint`。
-
-資料：`dataset/train.csv`（含 label），`dataset/test_new.csv`（無 label），`dataset/sample_submission.csv`（官方提供，**僅 header**）。
+> 為什麼重來:前一條 exp01–12 線本地 Final 衝到 0.4976,實際 LB 只有 **0.2342**(比官方 baseline 0.29 還差)。
+> 死因是本地評估與 LB 的「出題分布」完全不同(見下「教訓」)。該線完整保留於 tag `archive/exp01-12-eval-artifact`
+> 與分支 `dead/exp01-12-line`,**不刪除**。
 
 ---
 
-## Baseline 演算法（概念與偽碼）
+## 任務(來自官方 baseline 投影片)
 
-Multi-task 單向 LSTM，所有類別特徵走 padding-aware embedding，序列輸出餵兩個 token-level head 預測下一拍 action / point，序列均值池化餵 rally head 預測 serverGetPoint。
+每個 `rally_uid`(一回合)給定前 k 拍的序列,預測:
+
+| 目標 | 欄位 | 型態 | 評分 |
+|---|---|---|---|
+| 1 | `actionId` | 第 k+1 拍(下一拍)球種,多分類 | macro-F1 × 0.4 |
+| 2 | `pointId`  | 第 k+1 拍落點,多分類 | macro-F1 × 0.4 |
+| 3 | `serverGetPoint` | 整個 rally 發球方是否得分,二分類 | AUC × 0.2 |
+
+`Final = 0.4·macroF1(action) + 0.4·macroF1(point) + 0.2·AUC(serverGetPoint)`
+
+---
+
+## 資料結構真相(三個檔案的關係)
+
+| | train.csv | test_new.csv | train2.csv |
+|---|---|---|---|
+| 角色 | 練習題(附答案) | 考卷(挖空) | 舊版 test,洩漏部分答案 |
+| rally 數 | 14,995 | 1,845(=提交數) | 1,236 |
+| match(場次) | 一批球員 | **另一批球員(與 train 不重疊)** | test_new 的子集 |
+| 每 rally 拍數 | 完整,中位數 4–5 | **只給前段,中位數 2** | 同 test_new |
+| `serverGetPoint` | ✅ | ❌(要預測) | ✅(**洩漏 67% test 答案**) |
+
+**關鍵事實**(決定整個方法設計):
+1. **train / test_new 的 match 完全互斥** → 本地 CV 必須以 **match 分組**,否則洩漏球員風格、虛高。
+2. **test 是很短的 prefix**(中位數 2 拍,27.5% 只給 1 拍) → 要預測 rally **早期**的下一拍。
+3. **每 rally 末列是結束拍**:`pointId=0`(99.99%,「無落點/球結束」),但 `actionId` 86% 非 0(記錄終結球種)。`pointId=0` 是合法類別,不是垃圾。test 的「下一拍」有時正是此結束拍。
+4. **train2 = 舊 test.csv,洩漏 serverGetPoint**:官方允許用但警告過度依賴傷 Private。策略:只做 **post-hoc override**(不餵入訓練),最終以 LB 驗證。
+
+---
+
+## 教訓:前一條線為何本地 0.4976 → LB 0.2342
+
+- **AUC 假象**:舊 val 把(近乎完整的)rally 餵給 serverGetPoint head → 用「最後一拍是誰打的」幾乎能反推勝負 → AUC=0.997。但 test 只有 2 拍 prefix,真實 AUC≈0.58。光此項虛高 ≈0.08。
+- **F1 假象**:舊 val 用 last-position-only 評,等於預測「結尾拍」(殺球/失誤,好猜);test 要預測 rally 早期拍,難得多。
+- **負遷移**:所有後處理(threshold/mask/log-bias)都對這個假 val 過擬合,套到 test 反而 < baseline。
+
+---
+
+## Ours:可信本地評估(`src/honesteval.py`)
+
+嚴格複刻 LB 出題方式,讓「本地漲 = 真的漲」:
 
 ```
-特徵欄位 F = [sex,handId,strengthId,spinId,pointId,actionId,
-              positionId,strikeId,scoreSelf,scoreOther,strikeNumber]   # 11 個整數欄
-
-# Embedding
-for f in F:
-    Emb[f] = Embedding(num_tokens_f + 1, d=16, padding_idx=0)
-x_t = concat([ Emb[f](X[:,t,f]) for f in F ])               # (B, T, 11*16)
-
-# LSTM
-h = LSTM(input=11*16, hidden=128, layers=1, dropout=0.2, bidirectional=False)(x_t)
-h = Dropout(0.2)(h)
-
-# Heads
-logits_action[:,t] = Linear(128 → 19)(h[:,t])               # token-level
-logits_point [:,t] = Linear(128 → 10)(h[:,t])               # token-level
-h_pool         = masked_mean_over_T(h)                       # rally-level
-logits_rally   = Linear(128 → 1)(h_pool)
-
-# Loss（class-weighted CE 處理長尾）
-L = 0.4 * CE(logits_action, y_action_next; weight=inv_freq, ignore=-1)
-  + 0.4 * CE(logits_point , y_point_next ; weight=inv_freq, ignore=-1)
-  + 0.2 * BCEWithLogits(logits_rally, y_serverGetPoint)
+1. match-level KFold        # 以 match 分組 hold out,複刻 train/test 互斥
+2. prefix 只用真實拍         # 剝掉結束拍當輸入(test prefix 末列 pointId=0 僅 0.6%)
+3. prefix 截斷             # 每 rally 截到長度 k(1<=k<=R),k 抽自真實 test prefix 長度分布
+4. 預測標的可為結束拍       # 第 k+1 拍;k==R 時標的=結束拍(含 pointId=0),對齊 test
+5. serverGetPoint 只看 prefix # 杜絕「看結尾反推勝負」的洩漏
+6. 官方 metric            # 0.4·macroF1_a + 0.4·macroF1_p + 0.2·AUC
 ```
 
-訓練 detail：Adam lr=1e-3、batch 64、3 epochs、grad clip 1.0、val 切 10%（依 `serverGetPoint>0.5` stratify）、seed 42。
-推論時對 test 每個 rally，取最後一個有效時間步的 logits 做 argmax 當下一拍預測，rally head 走 sigmoid 當機率。
+**驗收(錨定 LB 0.29)**:官方 baseline LSTM(`python -m src.run_baseline --folds 5`):
+
+| 指標 | baseline honest-eval (5-fold) |
+|---|---:|
+| F1_action | 0.270 ± 0.005 |
+| F1_point  | 0.150 ± 0.004 |
+| AUC       | 0.578 ± 0.006 |
+| **Final** | **0.283 ± 0.002** |
+
+→ **本地 0.283 ≈ LB 0.29**,eval 可信。AUC≈0.58(近隨機)印證 baseline 無法從短 prefix 預測勝負——正是前一條線 AUC 0.997 假象的反面。
+
+---
+
+## Ablation 追蹤表(每個優化在 honest-eval 上的增量;有效才併入)
+
+| 版本 | F1_action | F1_point | AUC | Final | Δ vs baseline | 決定 |
+|---|---:|---:|---:|---:|---:|---|
+| 官方 baseline LSTM | 0.270 | 0.150 | 0.578 | **0.283** | — | 地基 |
+
+(後續每個 `--toggle` 一列,失敗的標 dead 但保留紀錄)
+
+---
+
+## 知識庫(`literature/`,優化時隨時查閱)
+
+- `kb_competition.md` — 同類競賽(CoachAI Badminton / MuLMINet / DyMF)、3 個公開 repo 皆「序列模型 + GBDT probability ensemble」、player embedding、action→point cascade、每日 3 次提交。
+- `kb_table_tennis.md` — 前 3 拍決定 56% 得分、發球先攻勝率 48.7% vs 接發 12%、球種轉移矩陣、旋轉制約、男女打法差異;20 條「領域知識→特徵」對照。
+- `kb_kaggle.md` — GroupKFold(match)、OOF 上調 threshold、imbalance(class_weight/logit-adjust)、短序列 GBDT 常勝、leak 安全用法、ensemble/校準;Top-10 必試清單。
 
 ---
 
 ## 環境
 
-**conda env `aicup2026`** 在本機 `~/miniconda3` 之下。
-
-| 套件 | 版本 |
-|---|---|
-| Python | 3.10 |
-| torch  | 2.6.0+cu124 (CUDA 12.4) |
-| pandas | 2.3.3 |
-| numpy  | 2.2.6 |
-| scikit-learn | 1.7.2 |
-
-```bash
-# 一次性建環境
-~/miniconda3/bin/conda create -n aicup2026 python=3.10 -y
-~/miniconda3/envs/aicup2026/bin/pip install torch --index-url https://download.pytorch.org/whl/cu124
-~/miniconda3/envs/aicup2026/bin/pip install pandas numpy scikit-learn
 ```
-
-GPU：依 `claude.md` 共享規則，每次跑 GPU 工作至少留一張卡完全閒置。本機僅 1 張 RTX 4090，故 baseline 在此單機上獨占使用該卡（特例：機台 ≤2 張 GPU 時允許）。
-
----
-
-## 重現步驟
-
-### 已知資料坑：`sample_submission.csv` 是空的
-
-官方 `dataset/sample_submission.csv` 只有 header、沒有任何 `rally_uid` 列，導致 baseline 末段的 `merge(pred_df, on="rally_uid")` 全空。
-
-→ **不動 baseline 程式碼**，改用 `test_new.csv` 自動生成具備正確 rally_uid 的 sample 模板：
-
-```bash
-~/miniconda3/envs/aicup2026/bin/python - <<'PY'
-import pandas as pd
-test = pd.read_csv("dataset/test_new.csv")
-uids = sorted(test["rally_uid"].unique())
-pd.DataFrame({"rally_uid": uids, "actionId": 0, "pointId": 0,
-              "serverGetPoint": 0.0}).to_csv("dataset/sample_submission_filled.csv", index=False)
-PY
+/home/jamessu/miniconda3/envs/aicup2026/bin/python   # py3.10, torch2.6+cu124, pandas, sklearn, lightgbm/catboost/xgboost, optuna, wandb
 ```
+GPU:2 張 RTX 4090。共享守則:用空閒卡(通常 GPU0,`CUDA_VISIBLE_DEVICES=0`),保留另一張給他人。
 
-### 跑 baseline 訓練 + 推論
-
-```bash
-~/miniconda3/envs/aicup2026/bin/python "baseline code.py" \
-  --train  dataset/train.csv \
-  --test   dataset/test_new.csv \
-  --sample dataset/sample_submission_filled.csv \
-  --out    submission.csv
-```
-
-### 修正欄位順序（baseline 輸出欄序不符官方規範）
-
-baseline 寫出的 csv 欄序為 `rally_uid,serverGetPoint,pointId,actionId`，但官方規範是 `rally_uid,actionId,pointId,serverGetPoint`。提交前必修：
+## 重現
 
 ```bash
-~/miniconda3/envs/aicup2026/bin/python - <<'PY'
-import pandas as pd
-sub = pd.read_csv("submission.csv")[["rally_uid","actionId","pointId","serverGetPoint"]]
-sub.to_csv("submission.csv", index=False)
-PY
+PY=/home/jamessu/miniconda3/envs/aicup2026/bin/python
+CUDA_VISIBLE_DEVICES=0 $PY -m src.run_baseline --folds 5 --epochs 3   # 校準:應得 Final ≈ 0.283
 ```
 
 ---
 
-## 驗證集量化結果（local val，10% stratified split, seed=42）
+## 路線圖(每次一個小優化,honest-eval 驗證,有效才留;目標 Final ≥ 0.45)
 
-| Epoch | train_loss | val_loss | F1_action | F1_point | AUC | Final |
-|------:|-----------:|---------:|----------:|---------:|----:|------:|
-| 1 | 1.8441 | 1.6710 | 0.2962 | 0.1765 | 0.8367 | 0.3564 |
-| 2 | 1.6494 | 1.5839 | 0.3203 | 0.1946 | 0.9826 | 0.4025 |
-| 3 | 1.5734 | 1.5369 | 0.3175 | 0.1942 | 0.9947 | **0.4036** |
-
-線上：[submission.csv](submission.csv) 1845 列（= test_new 全部 rally_uid），格式驗證通過。
-
----
-
-## 後續分支規劃（待開）
-
-`claude.md` 規定每個新貢獻必須以 flag 可開關、未啟用時回退原行為。先列出後續分支候選（依重要性排序）：
-
-1. **更長訓練 + early stopping**：3 epochs 收斂不足，val_loss 還在降。
-2. **損失權重重新分配**：AUC 已飽和 0.99，把 rally head 權重從 0.2 → 0.05，省下分給 F1 兩 head。
-3. **架構升級**：Bi-LSTM / Transformer encoder、player embedding、cross-rally context。
-
-每個分支結果合併回 `main` 時，本 README 整段重寫，僅保留「最新 Ours vs baseline」的差異敘述。
+依知識庫槓桿排序:
+1. `--drop_end_marker`:訓練剝結束拍垃圾 label
+2. action 候選遮罩(發球種不可能當 next-stroke)
+3. **手工 lag/transition/aggregation 特徵 + GBDT**(短序列常勝序列模型,預期最大引擎)
+4. action→point cascade decoding
+5. serverGetPoint 專用 prefix 模型(honest AUC)+ train2 post-hoc override(Public 大槓桿)
+6. probability-level ensemble + OOF threshold tuning
