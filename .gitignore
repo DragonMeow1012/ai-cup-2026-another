@@ -17,3 +17,6 @@ runs/
 wandb/
 outputs/
 logs/
+catboost_info/
+/catboost_info/
+experiments/
