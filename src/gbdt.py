@@ -52,14 +52,28 @@ def train_catboost_multiclass(X, y, class_weight=False, seed=42, n_estimators=40
     return m
 
 
+class _XGBWrap:
+    """XGBoost 要求 label 連續 0..K-1;這個包裝層做 LabelEncoder,
+    對外暴露 .classes_(原始類別 id)與 .predict_proba(欄序=原始類別),
+    與 lgbm/catboost 介面一致,供 proba_full 使用。"""
+    def __init__(self, model, classes):
+        self.model = model
+        self.classes_ = classes  # 原始類別 id 陣列
+    def predict_proba(self, X):
+        return self.model.predict_proba(X)  # 欄序對應 0..K-1 = self.classes_ 排序
+
+
 def train_xgb_multiclass(X, y, class_weight=False, seed=42, n_estimators=400):
     import xgboost as xgb
+    classes = np.unique(y)
+    remap = {c: i for i, c in enumerate(classes)}
+    y_enc = np.vectorize(remap.get)(y)
     m = xgb.XGBClassifier(objective="multi:softprob", n_estimators=n_estimators,
                           learning_rate=0.05, max_depth=6, subsample=0.8,
                           colsample_bytree=0.8, reg_lambda=1.0, random_state=seed,
                           n_jobs=LGB_THREADS, verbosity=0, tree_method="hist")
-    m.fit(X, y, sample_weight=_sample_weight(y, class_weight))
-    return m
+    m.fit(X, y_enc, sample_weight=_sample_weight(y_enc, class_weight))
+    return _XGBWrap(m, classes)
 
 
 def train_catboost_binary(X, y, seed=42, n_estimators=400):
