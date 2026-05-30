@@ -31,6 +31,85 @@ def feature_cols_from(arr):
     return list(F.make_features(arr, max(1, k)).keys())
 
 
+# ---------- 多 backend 支援(ensemble diversity)----------
+def _sample_weight(y, class_weight):
+    if not class_weight:
+        return None
+    classes = np.unique(y)
+    idx = pd.Series(y).map(pd.Series(np.arange(len(classes)), index=classes)).to_numpy()
+    freq = np.bincount(idx, minlength=len(classes)).astype(float) + 1.0
+    wpc = (1.0 / freq); wpc = wpc * (len(classes) / wpc.sum())
+    return wpc[idx]
+
+
+def train_catboost_multiclass(X, y, class_weight=False, seed=42, n_estimators=400):
+    from catboost import CatBoostClassifier
+    m = CatBoostClassifier(loss_function="MultiClass", iterations=n_estimators,
+                           learning_rate=0.05, depth=6, l2_leaf_reg=3.0,
+                           random_seed=seed, thread_count=LGB_THREADS, verbose=0,
+                           auto_class_weights="Balanced" if class_weight else None)
+    m.fit(X, y)
+    return m
+
+
+def train_xgb_multiclass(X, y, class_weight=False, seed=42, n_estimators=400):
+    import xgboost as xgb
+    m = xgb.XGBClassifier(objective="multi:softprob", n_estimators=n_estimators,
+                          learning_rate=0.05, max_depth=6, subsample=0.8,
+                          colsample_bytree=0.8, reg_lambda=1.0, random_state=seed,
+                          n_jobs=LGB_THREADS, verbosity=0, tree_method="hist")
+    m.fit(X, y, sample_weight=_sample_weight(y, class_weight))
+    return m
+
+
+def train_catboost_binary(X, y, seed=42, n_estimators=400):
+    from catboost import CatBoostClassifier
+    m = CatBoostClassifier(loss_function="Logloss", iterations=n_estimators,
+                           learning_rate=0.05, depth=6, l2_leaf_reg=3.0,
+                           random_seed=seed, thread_count=LGB_THREADS, verbose=0)
+    m.fit(X, y)
+    return m
+
+
+def train_xgb_binary(X, y, seed=42, n_estimators=400):
+    import xgboost as xgb
+    m = xgb.XGBClassifier(objective="binary:logistic", n_estimators=n_estimators,
+                          learning_rate=0.05, max_depth=6, subsample=0.8,
+                          colsample_bytree=0.8, reg_lambda=1.0, random_state=seed,
+                          n_jobs=LGB_THREADS, verbosity=0, tree_method="hist")
+    m.fit(X, y)
+    return m
+
+
+def fit_multiclass(backend, X, y, class_weight=False, seed=42, n_estimators=300):
+    if backend == "lgbm":
+        return train_multiclass(X, y, class_weight=class_weight, seed=seed, n_estimators=n_estimators)
+    if backend == "catboost":
+        return train_catboost_multiclass(X, y, class_weight=class_weight, seed=seed, n_estimators=n_estimators)
+    if backend == "xgboost":
+        return train_xgb_multiclass(X, y, class_weight=class_weight, seed=seed, n_estimators=n_estimators)
+    raise ValueError(backend)
+
+
+def fit_binary(backend, X, y, seed=42, n_estimators=300):
+    if backend == "lgbm":
+        return train_binary(X, y, seed=seed, n_estimators=n_estimators)
+    if backend == "catboost":
+        return train_catboost_binary(X, y, seed=seed, n_estimators=n_estimators)
+    if backend == "xgboost":
+        return train_xgb_binary(X, y, seed=seed, n_estimators=n_estimators)
+    raise ValueError(backend)
+
+
+def proba_full(model, X, n_class):
+    """回傳對齊到固定 n_class 維的機率矩陣(類別 id = 欄位 index)。"""
+    p = model.predict_proba(X)
+    classes = np.asarray(model.classes_).astype(int).ravel()
+    out = np.zeros((len(X), n_class))
+    out[:, classes] = p
+    return out
+
+
 def train_multiclass(X, y, class_weight=False, seed=42, n_estimators=300):
     classes = np.unique(y)
     n_class = len(classes)

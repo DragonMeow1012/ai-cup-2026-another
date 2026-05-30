@@ -46,7 +46,7 @@ def build_oof(args):
     ks, probs = H.test_prefix_pmf(te_raw)
     sample_arr = F.rally_to_arrays(tr_raw[tr_raw.rally_uid == tr_raw.rally_uid.iloc[0]])
     feature_cols = G.feature_cols_from(sample_arr)
-    print(f"[cfg] class_weight={args.class_weight} n_est={args.n_estimators} n_feat={len(feature_cols)}")
+    print(f"[cfg] backend={args.backend} class_weight={args.class_weight} n_est={args.n_estimators} n_feat={len(feature_cols)}")
     folds = H.match_folds(tr_raw, n_splits=args.folds, seed=args.seed)
     A = {k: [] for k in ["pa_proba", "pp_proba", "ss", "yA", "yP", "ysgp", "uid", "fold"]}
     for fi, (tr_m, ho_m) in enumerate(folds):
@@ -59,12 +59,12 @@ def build_oof(args):
         Xtr, yA, yP = F.build_train_xy(tr_arrays, include_terminal_target=True,
                                        feature_cols=feature_cols)
         Xsgp, ysgp = G.build_sgp_xy(tr_arrays, feature_cols)
-        mA = G.train_multiclass(Xtr, yA, class_weight=args.class_weight, seed=args.seed, n_estimators=args.n_estimators)
-        mP = G.train_multiclass(Xtr, yP, class_weight=args.class_weight, seed=args.seed, n_estimators=args.n_estimators)
-        mS = G.train_binary(Xsgp, ysgp, seed=args.seed, n_estimators=args.n_estimators)
+        mA = G.fit_multiclass(args.backend, Xtr, yA, class_weight=args.class_weight, seed=args.seed, n_estimators=args.n_estimators)
+        mP = G.fit_multiclass(args.backend, Xtr, yP, class_weight=args.class_weight, seed=args.seed, n_estimators=args.n_estimators)
+        mS = G.fit_binary(args.backend, Xsgp, ysgp, seed=args.seed, n_estimators=args.n_estimators)
         Xev = F.build_eval_x(eval_set["prefixes"], feature_cols)
-        paP = np.zeros((len(Xev), ACTION_N)); paP[:, mA.classes_] = mA.predict_proba(Xev)
-        ppP = np.zeros((len(Xev), POINT_N)); ppP[:, mP.classes_] = mP.predict_proba(Xev)
+        paP = G.proba_full(mA, Xev, ACTION_N)
+        ppP = G.proba_full(mP, Xev, POINT_N)
         ss = mS.predict_proba(Xev)[:, 1]
         f1a, f1p, auc, fin = _fold_score(eval_set["y_action"], paP, eval_set["y_point"], ppP, eval_set["y_sgp"], ss)
         print(f"[fold {fi}] n={len(Xev)} F1a={f1a:.4f} F1p={f1p:.4f} AUC={auc:.4f} Final={fin:.4f}")
@@ -125,6 +125,7 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--n_estimators", type=int, default=300)
     ap.add_argument("--class_weight", action="store_true")
+    ap.add_argument("--backend", type=str, default="lgbm", choices=["lgbm", "catboost", "xgboost"])
     ap.add_argument("--drop_end_marker", action="store_true")
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--tag", type=str, default="gbdt_base")
